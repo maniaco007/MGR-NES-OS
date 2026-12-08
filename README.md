@@ -63,7 +63,7 @@ Passo a passo, controles e como voltar ao sistema original: **[Manual](MANUAL.md
 
 ## Limites conhecidos
 
-- Versão **1.0.0**, a primeira publicada.
+- Versão **1.0.1**, a segunda publicada.
 - Cada imagem leva cerca de 1 segundo por tema para converter: com os 9 temas, uma coleção de milhares de jogos leva horas na primeira vez. Depois, só o que falta é convertido.
 - Trapaças só para jogos de NES (Game Genie, até 15 por jogo na lista, 5 ligadas ao mesmo tempo).
 - O aplicativo ainda não tem editor de temas.

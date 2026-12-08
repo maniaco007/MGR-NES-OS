@@ -63,7 +63,7 @@ Step by step, controls and how to go back to the original system: **[Manual](MAN
 
 ## Known limits
 
-- Version **1.0.0**, the first published one.
+- Version **1.0.1**, the second published one.
 - Each picture takes about 1 second per theme to convert: with the 9 themes, a collection of thousands of games takes hours the first time. After that only what is missing is converted.
 - Cheats only for NES games (Game Genie, up to 15 per game in the list, 5 on at the same time).
 - The app has no theme editor yet.
