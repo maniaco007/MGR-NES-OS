@@ -57,7 +57,7 @@ On an empty card, tick **Install or update the MGR NES OS system** and write: th
 3. Confirm. Anything replaced first goes to a backup on the PC (**File > Open the last backup**). After writing, the app reads everything back and checks it.
 4. Use Windows' **Safely remove** before taking the card out.
 
-Rules the app follows: a ROM already on the card is never replaced, deleted or renamed, and only changes folder when **Also organise the games already on the card** is ticked; `FAVS.DAT` and `RECENTS.DAT` are only created when missing; a game's cheat file is only replaced when you change the list in the app (what was switched on in the console stays); `MAPROUT.BIN` and the cartridge cores are only written when missing (those already on the card are not touched); ROMs are copied in alphabetical order; if the card changes between the plan and the write, nothing is written.
+Rules the app follows: a ROM already on the card is never replaced, deleted or renamed, and only changes folder when **Also organise the games already on the card** is ticked; `FAVS.DAT` and `RECENTS.DAT` are only created when missing; a game's cheat file is only replaced when you change the list in the app (what was switched on in the console stays); `MAPROUT.BIN` and the cartridge cores are only written when missing, with two exceptions that go to the backup first: a 512-byte `MAPROUT.BIN` table (the factory one or the one from versions 1.0.0 and 1.0.1) becomes the 1 KiB one, which includes NES 2.0 mappers above 255, and the `104.RBF` written by earlier versions is updated; ROMs are copied in alphabetical order; if the card changes between the plan and the write, nothing is written.
 
 > In a large collection the first conversion takes time: about 1 second per picture and per theme. To get started quickly, write the MGR theme only and tick the 9 themes later.
 
@@ -88,7 +88,7 @@ The bar at the bottom of the screen always shows the buttons that work on that s
 - **Favorites** and **Recent**: the lists (they also appear as folders at the top of the list).
 - **Options**: audio volume, sort the list, reset goes to the menu, **theme** (9 themes), **save state** (on/off) and the save and load keys (by default **DOWN + START** saves and **UP + START** loads).
 - **English / Portugues**: switches the menu language. The choice is saved with the Options.
-- **System Info**, **Mappers** (mappers the cartridge supports) and **About**.
+- **System Info**, **Mappers** (mappers the cartridge supports, including NES 2.0 ones above 255) and **About**.
 
 ## 4. Saves and save state
 

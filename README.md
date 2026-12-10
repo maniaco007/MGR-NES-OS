@@ -22,6 +22,7 @@ Um projeto [Maniaco Game Room](https://www.maniacogameroom.com.br/).
 - **Português ou inglês**, escolhido no Menu Principal.
 - **Save state** e **Famicom Disk System** como no sistema de fábrica (o FDS não pede BIOS externa).
 - Pastas com mais de 254 jogos abrem como uma lista contínua.
+- Jogos **NES 2.0 com mapper acima de 255** (por exemplo Quest Forge, mapper 268) rodam quando há núcleo para eles; sem núcleo, o menu avisa e volta à lista.
 - Imagem própria para as pastas `Nes` e `Famicom Disk System`; a pasta `EDFC` fica escondida.
 - **Tela de abertura** MGR ao ligar o cartucho, antes da lista.
 
@@ -63,7 +64,7 @@ Passo a passo, controles e como voltar ao sistema original: **[Manual](MANUAL.md
 
 ## Limites conhecidos
 
-- Versão **1.0.1**, a segunda publicada.
+- Versão **1.0.2**, a terceira publicada.
 - Cada imagem leva cerca de 1 segundo por tema para converter: com os 9 temas, uma coleção de milhares de jogos leva horas na primeira vez. Depois, só o que falta é convertido.
 - Trapaças só para jogos de NES (Game Genie, até 15 por jogo na lista, 5 ligadas ao mesmo tempo).
 - O aplicativo ainda não tem editor de temas.

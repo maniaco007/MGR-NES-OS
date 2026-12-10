@@ -57,7 +57,7 @@ Num cartão vazio, marque **Instalar ou atualizar o sistema MGR NES OS** e grave
 3. Confirme. O que for substituído vai antes para um backup no PC (**Arquivo > Abrir o último backup**). Depois de gravar, o programa lê de volta e confere.
 4. Use **Remover com segurança** do Windows antes de tirar o cartão.
 
-Regras que o programa segue: ROM que já está no cartão nunca é trocada, apagada nem renomeada, e só muda de pasta quando **Organizar também os jogos que já estão no cartão** está marcado; `FAVS.DAT` e `RECENTS.DAT` só são criados quando faltam; o arquivo de trapaças de um jogo só é trocado quando você muda a lista no programa (o que foi ligado no console fica); `MAPROUT.BIN` e os núcleos do cartucho só são gravados quando faltam (os que já estão no cartão não são tocados); as ROMs são copiadas em ordem alfabética; se o cartão mudar entre o plano e a gravação, nada é gravado.
+Regras que o programa segue: ROM que já está no cartão nunca é trocada, apagada nem renomeada, e só muda de pasta quando **Organizar também os jogos que já estão no cartão** está marcado; `FAVS.DAT` e `RECENTS.DAT` só são criados quando faltam; o arquivo de trapaças de um jogo só é trocado quando você muda a lista no programa (o que foi ligado no console fica); `MAPROUT.BIN` e os núcleos do cartucho só são gravados quando faltam, com duas exceções que vão antes para o backup: a tabela `MAPROUT.BIN` de 512 bytes (a de fábrica ou a das versões 1.0.0 e 1.0.1) vira a de 1 KiB, que inclui os mappers NES 2.0 acima de 255, e o `104.RBF` gravado pelas versões anteriores é atualizado; as ROMs são copiadas em ordem alfabética; se o cartão mudar entre o plano e a gravação, nada é gravado.
 
 > Numa coleção grande, a primeira conversão leva tempo: cerca de 1 segundo por imagem e por tema. Para começar rápido, grave só o tema MGR e marque os 9 temas depois.
 
@@ -88,7 +88,7 @@ A barra de baixo da tela sempre mostra os botões que valem naquela tela.
 - **Favoritos** e **Recentes**: as listas (também aparecem como pastas no topo da lista).
 - **Opções**: volume do áudio, ordenar a lista, reset volta ao menu, **tema** (9 temas), **save state** (ligar) e as teclas de salvar e carregar (padrão **BAIXO + START** salva e **CIMA + START** carrega).
 - **English / Portugues**: troca o idioma do menu. A escolha fica gravada junto com as Opções.
-- **Info Sistema**, **Mappers** (mappers aceitos pelo cartucho) e **Sobre**.
+- **Info Sistema**, **Mappers** (mappers aceitos pelo cartucho, inclusive os NES 2.0 acima de 255) e **Sobre**.
 
 ## 4. Saves e save state
 
