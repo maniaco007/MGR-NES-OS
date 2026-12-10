@@ -79,16 +79,41 @@ Regras que o programa segue: ROM que já está no cartão nunca é trocada, apag
 
 A barra de baixo da tela sempre mostra os botões que valem naquela tela.
 
-### Menu do jogo
+### Lista de jogos e Favoritos
 
-**Iniciar jogo**, **Favoritar** e **Trapaças** (só aparece quando o jogo tem trapaças no cartão). Na tela de trapaças você liga e desliga cada uma; até 5 ficam ligadas ao mesmo tempo, e a escolha fica gravada para aquele jogo.
+![Menu do Jogo, tela de cheats, imagem em tela cheia e lista de Favoritos](imagens/menu-jogo.png)
+
+- **Lista:** ao lado de cada jogo aparecem a tela de título e a ficha. **SELECT** mostra a imagem em tela cheia (terceiro quadro).
+- **Favoritos** e **Recentes** (quarto quadro): a lista mostra o nome do jogo rolando, a imagem e a ficha. **B** inicia o jogo, **SELECT** tira o jogo da lista e **A** volta.
+
+### Menu do Jogo (B sobre um jogo)
+
+- **Iniciar jogo:** carrega o jogo.
+- **Favoritar:** põe o jogo em Favoritos.
+- **Cheats:** só aparece quando o jogo tem trapaças no cartão. Abre a lista de trapaças (segundo quadro): **B** liga ou desliga a trapaça marcada, **A** volta. Até 5 ficam ligadas ao mesmo tempo, e a escolha fica gravada para aquele jogo.
 
 ### Menu Principal (START)
 
-- **Favoritos** e **Recentes**: as listas (também aparecem como pastas no topo da lista).
-- **Opções**: volume do áudio, ordenar a lista, reset volta ao menu, **tema** (9 temas), **save state** (ligar) e as teclas de salvar e carregar (padrão **BAIXO + START** salva e **CIMA + START** carrega).
-- **English / Portugues**: troca o idioma do menu. A escolha fica gravada junto com as Opções.
-- **Info Sistema**, **Mappers** (mappers aceitos pelo cartucho, inclusive os NES 2.0 acima de 255) e **Sobre**.
+![Menu Principal, Opções, Info Sistema e Sobre](imagens/menu-principal.png)
+
+- **Favoritos** e **Recentes:** abrem as listas (também aparecem como pastas no topo da lista).
+- **Opções** (segundo quadro). **B** troca o valor da linha marcada; **A** volta e grava.
+  - **Volume do áudio:** **AL** (alto) ou **BX** (baixo).
+  - **Ordenar lista:** **SIM** mostra pastas e jogos em ordem alfabética; **NÃO** usa a ordem em que estão no cartão.
+  - **Reset p/ menu:** **SIM** faz o botão RESET do console voltar ao menu; **NÃO** reinicia o jogo.
+  - **Tema:** um dos 9 temas de cores do menu (veja a imagem dos temas no README, seção "O menu").
+  - **Salvar estado:** liga o save state (padrão **NÃO**).
+  - **Salvar** e **Carregar:** as teclas do save state durante o jogo (padrão **BAIXO + START** salva e **CIMA + START** carrega).
+- **English / Portugues:** troca o idioma do menu. A escolha fica gravada junto com as Opções.
+- **Info Sistema** (terceiro quadro): versões do sistema (OS), da BIOS e do CPLD do cartucho, e a data do firmware.
+- **Mappers:** a tela abaixo.
+- **Sobre** (quarto quadro): nome do sistema, crédito e os botões da lista.
+
+### Tela Mappers (Mappers Suportados)
+
+![Tela Mappers, páginas 1 e 2](imagens/menu-mappers.png)
+
+Lista os mappers que o cartucho roda com os núcleos do cartão (`EDFC\MAPS` e `MAPROUT.BIN`). No topo fica o total; quando não cabe numa tela, **ESQUERDA** e **DIREITA** trocam a página (**< 1/2 >**). Os números em destaque são os mappers com save state. Os mappers NES 2.0 acima de 255 (por exemplo **268**, **286** e **319**) aparecem no fim. Jogo de mapper que não está na lista não roda: o menu avisa e volta à lista.
 
 ## 4. Saves e save state
 

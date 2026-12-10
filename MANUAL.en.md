@@ -79,16 +79,43 @@ Rules the app follows: a ROM already on the card is never replaced, deleted or r
 
 The bar at the bottom of the screen always shows the buttons that work on that screen.
 
-### Game menu
+### Game list and Favorites
 
-**Start game**, **Add favorite** and **Cheats** (only shown when the game has cheats on the card). On the cheats screen you switch each one on or off; up to 5 can be on at the same time, and the choice is saved for that game.
+![Game Menu, cheats screen, full screen picture and Favorites list](imagens/menu-jogo.png)
+
+- **List:** the title screen and the info card appear next to each game. **SELECT** shows the picture full screen (third frame).
+- **Favorites** and **Recent** (fourth frame): the list shows the game name scrolling, the picture and the info card. **B** starts the game, **SELECT** removes it from the list and **A** goes back.
+
+### Game Menu (B on a game)
+
+- **Start game:** loads the game.
+- **Add favorite:** adds the game to Favorites.
+- **Cheats:** only appears when the game has cheats on the card. Opens the cheat list (second frame): **B** switches the selected cheat on or off, **A** goes back. Up to 5 can be on at the same time, and the choice is saved for that game.
 
 ### Main Menu (START)
 
-- **Favorites** and **Recent**: the lists (they also appear as folders at the top of the list).
-- **Options**: audio volume, sort the list, reset goes to the menu, **theme** (9 themes), **save state** (on/off) and the save and load keys (by default **DOWN + START** saves and **UP + START** loads).
-- **English / Portugues**: switches the menu language. The choice is saved with the Options.
-- **System Info**, **Mappers** (mappers the cartridge supports, including NES 2.0 ones above 255) and **About**.
+![Main Menu, Options, System Info and About](imagens/menu-principal.png)
+
+The pictures show the menu in Portuguese; in English the items are the same, in the same order.
+
+- **Favorites** and **Recent:** open the lists (they also appear as folders at the top of the list).
+- **Options** (second frame). **B** changes the value of the selected row; **A** goes back and saves.
+  - **Audio volume:** **HI** or **LO**.
+  - **Sort list:** **YES** shows folders and games in alphabetical order; **NO** uses the order they are in on the card.
+  - **Reset to menu:** **YES** makes the console's RESET button go back to the menu; **NO** restarts the game.
+  - **Theme:** one of the menu's 9 colour themes (see the themes picture in the README, section "The menu").
+  - **Save state:** switches save state on (default **NO**).
+  - **Save** and **Load:** the save state keys during the game (default **DOWN + START** saves and **UP + START** loads).
+- **English / Portugues:** switches the menu language. The choice is saved with the Options.
+- **System Info** (third frame): versions of the system (OS), the BIOS and the cartridge's CPLD, and the firmware date.
+- **Mappers:** the screen below.
+- **About** (fourth frame): system name, credit and the list buttons.
+
+### Mappers screen (Supported Mappers)
+
+![Mappers screen, pages 1 and 2](imagens/menu-mappers.png)
+
+Lists the mappers the cartridge runs with the cores on the card (`EDFC\MAPS` and `MAPROUT.BIN`). The total is at the top; when they do not fit on one screen, **LEFT** and **RIGHT** turn the page (**< 1/2 >**). The highlighted numbers are the mappers with save state. NES 2.0 mappers above 255 (for example **268**, **286** and **319**) come at the end. A game whose mapper is not on the list does not run: the menu warns you and goes back to the list.
 
 ## 4. Saves and save state
 
