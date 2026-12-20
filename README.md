@@ -8,7 +8,7 @@ Menu próprio para o **clone do EverDrive N8** (NES / Famicom), em português e 
 
 Um projeto [Maniaco Game Room](https://www.maniacogameroom.com.br/).
 
-> **Leia antes:** testado em **um** cartucho, um clone do EverDrive N8 com a placa **V3.0 2024.1**. Outras placas, inclusive o EverDrive N8 original da Krikzz, não foram testadas e podem não ligar com este sistema. O sistema fica no **cartão SD** (pasta `EDFC`), nada é gravado na memória do cartucho: para voltar, basta copiar de volta os arquivos do sistema antigo (veja o [manual](MANUAL.md)), sem apagar a pasta `EDFC`, que guarda os seus saves. **Faça uma cópia do cartão antes.**
+> **Leia antes:** testado em **dois** clones do EverDrive N8: um com **CPLD 2** (placa **V3.0 2024.1**) e um com **CPLD 1** (veja [Qual é o seu cartucho](#qual-é-o-seu-cartucho)). Outras placas, inclusive o EverDrive N8 original da Krikzz, não foram testadas e podem não ligar com este sistema. O sistema fica no **cartão SD** (pasta `EDFC`), nada é gravado na memória do cartucho: para voltar, basta copiar de volta os arquivos do sistema antigo (veja o [manual](MANUAL.md)), sem apagar a pasta `EDFC`, que guarda os seus saves. **Faça uma cópia do cartão antes.**
 
 ![Pasta do console, lista com imagem e ficha, e Menu Principal em português e em inglês](imagens/menu-idiomas.png)
 
@@ -21,6 +21,8 @@ Um projeto [Maniaco Game Room](https://www.maniacogameroom.com.br/).
 - **9 temas** de cor, escolhidos em Opções.
 - **Português ou inglês**, escolhido no Menu Principal.
 - **Save state** e **Famicom Disk System** como no sistema de fábrica (o FDS não pede BIOS externa).
+- **FDS em cartuchos com CPLD 1** (veja Info Sistema), onde o FDS de fábrica trava com a tela cinza: com a sua BIOS do FDS em `EDFC\DISKSYS.ROM`, o menu abre os `.fds` pelo núcleo FDS do OpenFirmware N8.
+- **Capas: SIM / NÃO** nas Opções: com NÃO, a lista usa a linha inteira e não procura capas.
 - Pastas com mais de 254 jogos abrem como uma lista contínua.
 - Jogos **NES 2.0 com mapper acima de 255** (por exemplo Quest Forge, mapper 268) rodam quando há núcleo para eles; sem núcleo, o menu avisa e volta à lista.
 - Imagem própria para as pastas `Nes` e `Famicom Disk System`; a pasta `EDFC` fica escondida.
@@ -58,13 +60,28 @@ Passo a passo, controles e como voltar ao sistema original: **[Manual](MANUAL.md
 
 ## Requisitos
 
-- Clone do EverDrive N8 (testado só na placa V3.0 2024.1), com o cartão que já funciona nele.
+- Clone do EverDrive N8 com CPLD 2 ou CPLD 1 (veja [Qual é o seu cartucho](#qual-é-o-seu-cartucho)), com o cartão que já funciona nele.
 - Windows 10 ou 11 e internet. 
 - Cartão SD em **FAT16 ou FAT32, com unidade de alocação de 32 KB ou mais**. Com menos, o cartucho dá erro 58 ao abrir um jogo com bateria depois do primeiro save (o [manual](MANUAL.md) mostra como formatar).
 
+## Qual é o seu cartucho
+
+Há clones do EverDrive N8 iguais por fora e diferentes por dentro. O que separa os dois testados é o número do **CPLD**, que aparece em **START > Info Sistema**.
+
+| | Cartucho com **CPLD 2** (placa V3.0 2024.1) | Cartucho com **CPLD 1** |
+|---|---|---|
+| Disk System no sistema de fábrica | funciona | tela cinza ou embaralhada, trava |
+| Como montar o cartão | gravar pelo Gerenciador | gravar pelo Gerenciador e, em **Gravar no cartão**, escolher a sua BIOS do Disk System (`DISKSYS.ROM`, 8 KB) |
+
+O resto é igual nos dois: mesmo programa, mesmo sistema, mesmas opções. Com CPLD 2, não escolha a BIOS: o Disk System de fábrica já funciona, e o outro caminho não foi testado nesse cartucho. A BIOS é da Nintendo e não vem com o programa.
+
+| Cartucho com CPLD 2 | Cartucho com CPLD 1 (EverGenesis-N8 / N8-Plus) | Info Sistema do cartucho com CPLD 1 |
+|---|---|---|
+| ![Clone do EverDrive N8 com CPLD 2, placa V3.0 2024.1](imagens/cartucho-cpld2.webp) | ![Clone EverGenesis-N8 (N8-Plus) com CPLD 1](imagens/cartucho-cpld1.webp) | ![Info Sistema: OS 13, Bios 5, CPLD 1](imagens/info-sistema-cpld1.webp) |
+
 ## Limites conhecidos
 
-- Versão **1.0.2**, a terceira publicada.
+- Versão **1.0.3**, a quarta publicada.
 - Cada imagem leva cerca de 1 segundo por tema para converter: com os 9 temas, uma coleção de milhares de jogos leva horas na primeira vez. Depois, só o que falta é convertido.
 - Trapaças só para jogos de NES (Game Genie, até 15 por jogo na lista, 5 ligadas ao mesmo tempo).
 - O aplicativo ainda não tem editor de temas.

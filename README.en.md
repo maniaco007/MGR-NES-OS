@@ -8,7 +8,7 @@ A custom menu for the **EverDrive N8 clone** (NES / Famicom), in Portuguese and 
 
 A [Maniaco Game Room](https://www.maniacogameroom.com.br/) project.
 
-> **Read first:** tested on **one** cartridge, an EverDrive N8 clone with board **V3.0 2024.1**. Other boards, including Krikzz's original EverDrive N8, were not tested and may not boot with this system. The system lives on the **SD card** (`EDFC` folder); nothing is written to the cartridge's memory: to go back, just copy the old system files back (see the [manual](MANUAL.en.md)), without deleting the `EDFC` folder, which holds your saves. **Back up the card first.**
+> **Read first:** tested on **two** EverDrive N8 clones: one with **CPLD 2** (board **V3.0 2024.1**) and one with **CPLD 1** (see [Which cartridge you have](#which-cartridge-you-have)). Other boards, including Krikzz's original EverDrive N8, were not tested and may not boot with this system. The system lives on the **SD card** (`EDFC` folder); nothing is written to the cartridge's memory: to go back, just copy the old system files back (see the [manual](MANUAL.en.md)), without deleting the `EDFC` folder, which holds your saves. **Back up the card first.**
 
 ![Console folder, list with picture and info card, and Main Menu in Portuguese and in English](imagens/menu-idiomas.png)
 
@@ -21,6 +21,8 @@ A [Maniaco Game Room](https://www.maniacogameroom.com.br/) project.
 - **9 colour themes**, chosen in Options.
 - **Portuguese or English**, chosen in the Main Menu.
 - **Save state** and **Famicom Disk System** as in the factory system (FDS needs no external BIOS).
+- **FDS on cartridges with CPLD 1** (see System Info), where the factory FDS freezes on a grey screen: with your own FDS BIOS in `EDFC\DISKSYS.ROM`, the menu opens `.fds` files with the OpenFirmware N8 FDS core.
+- **Cover: YES / NO** in Options: with NO, the list uses the whole row and does not look for covers.
 - Folders with more than 254 games open as one continuous list.
 - **NES 2.0 games with mappers above 255** (for example Quest Forge, mapper 268) run when there is a core for them; without a core, the menu warns you and goes back to the list.
 - Own picture for the `Nes` and `Famicom Disk System` folders; the `EDFC` folder is hidden.
@@ -58,13 +60,28 @@ Step by step, controls and how to go back to the original system: **[Manual](MAN
 
 ## Requirements
 
-- EverDrive N8 clone (tested only on board V3.0 2024.1), with the card that already works in it.
+- EverDrive N8 clone with CPLD 2 or CPLD 1 (see [Which cartridge you have](#which-cartridge-you-have)), with the card that already works in it.
 - Windows 10 or 11 and internet.
 - SD card in **FAT16 or FAT32, with an allocation unit of 32 KB or more**. With less, the cartridge gives error 58 when opening a battery game after the first save (the [manual](MANUAL.en.md) shows how to format).
 
+## Which cartridge you have
+
+Some EverDrive N8 clones look the same outside and differ inside. What tells the two tested ones apart is the **CPLD** number, shown in **START > System Info**.
+
+| | Cartridge with **CPLD 2** (board V3.0 2024.1) | Cartridge with **CPLD 1** |
+|---|---|---|
+| Disk System on the factory system | works | grey or scrambled screen, freezes |
+| How to set up the card | write with the Manager | write with the Manager and, in **Write to the card**, choose your own Disk System BIOS (`DISKSYS.ROM`, 8 KB) |
+
+Everything else is the same on both: same program, same system, same options. With CPLD 2, do not choose the BIOS: the factory Disk System already works, and the other path was not tested on that cartridge. The BIOS belongs to Nintendo and does not come with the program.
+
+| Cartridge with CPLD 2 | Cartridge with CPLD 1 (EverGenesis-N8 / N8-Plus) | System Info of the CPLD 1 cartridge |
+|---|---|---|
+| ![EverDrive N8 clone with CPLD 2, board V3.0 2024.1](imagens/cartucho-cpld2.webp) | ![EverGenesis-N8 (N8-Plus) clone with CPLD 1](imagens/cartucho-cpld1.webp) | ![System Info: OS 13, Bios 5, CPLD 1](imagens/info-sistema-cpld1.webp) |
+
 ## Known limits
 
-- Version **1.0.2**, the third published one.
+- Version **1.0.3**, the fourth published one.
 - Each picture takes about 1 second per theme to convert: with the 9 themes, a collection of thousands of games takes hours the first time. After that only what is missing is converted.
 - Cheats only for NES games (Game Genie, up to 15 per game in the list, 5 on at the same time).
 - The app has no theme editor yet.

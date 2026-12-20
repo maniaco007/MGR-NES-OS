@@ -7,6 +7,7 @@
 1. **Copy the whole SD card to your PC**, above all the `EDFC` folder (the cartridge's system) and your saves. That copy is what lets you go back to the original system.
 2. Have your ROMs (`.nes` and `.fds`, loose or in `.zip`) in a folder on your PC, or already on the card. The app **does not include ROMs**.
 3. The card must be **FAT16 or FAT32, with an allocation unit (cluster) of 32 KB or more**. With less, the cartridge gives **error 58** when opening a battery game after the first save. Windows usually formats 8 to 16 GB cards as FAT32 with 8 KB: when formatting (right-click the drive > **Format**), choose **32 kilobytes** under "Allocation unit size". **Formatting erases the card: copy everything to the PC first.** The write plan warns when the card has less than 32 KB.
+4. **Check which cartridge you have** in **START > System Info** (Device Info in the factory menu). With **CPLD 2**, the card is set up by the Manager alone. With **CPLD 1**, the factory Disk System freezes: when writing, also choose your own Disk System BIOS (`DISKSYS.ROM`, 8 KB) in **Write to the card** (section 4). Photos and table in the [README](README.en.md#which-cartridge-you-have).
 
 
 ## 2. The Manager
@@ -53,6 +54,7 @@ On an empty card, tick **Install or update the MGR NES OS system** and write: th
    - **Write the per-game cheats**
    - **Redo covers, info and cheats already on the card**
    - **Hide the EDFC folder in the game list**
+   - **Disk System BIOS** (CPLD 1 cartridges only): **Choose…** your own 8 KB `DISKSYS.ROM`, and the program writes it to `EDFC`
 2. Click **Prepare plan** just to check, or **Write to the card…**. The plan shows, file by file, what will be created or replaced.
 3. Confirm. Anything replaced first goes to a backup on the PC (**File > Open the last backup**). After writing, the app reads everything back and checks it.
 4. Use Windows' **Safely remove** before taking the card out.
@@ -106,6 +108,7 @@ The pictures show the menu in Portuguese; in English the items are the same, in 
   - **Theme:** one of the menu's 9 colour themes (see the themes picture in the README, section "The menu").
   - **Save state:** switches save state on (default **NO**).
   - **Save** and **Load:** the save state keys during the game (default **DOWN + START** saves and **UP + START** loads).
+  - **Cover:** **YES** shows the title screen next to the list; **NO** shows the names on the whole row and does not look for covers (useful if the list is slow in a large folder).
 - **English / Portugues:** switches the menu language. The choice is saved with the Options.
 - **System Info** (third frame): versions of the system (OS), the BIOS and the cartridge's CPLD, and the firmware date.
 - **Mappers:** the screen below.
@@ -121,6 +124,7 @@ Lists the mappers the cartridge runs with the cores on the card (`EDFC\MAPS` and
 
 - Battery saves work as in the cartridge's factory system.
 - Save state works as in the factory system: switch it on in **Options** and use the configured keys during the game. In games whose mapper has no save state, the screen shows **No save state**.
+- **Disk System:** works as in the factory system, with no external BIOS. On some cartridges (the ones showing **CPLD 1** in System Info), an FDS game opens with a grey or scrambled screen and freezes, in the factory menu too. In that case, choose your own Disk System BIOS in **Write to the card** (an 8 KB file; it belongs to Nintendo and does not come with the program) and write: it goes to `EDFC\DISKSYS.ROM`. With it, the menu opens `.fds` files with the OpenFirmware N8 FDS core (`EDFC\FDSOS.BIN` and `EDFC\MAPS\248.RBF`, written by the program): the screen stays black for a few seconds and the game starts. When you press **RESET**, the progress is saved to the `.fds` itself and the cartridge goes back to the menu. Open the game from the list: START to repeat the last game still uses the factory core.
 
 ## 5. Going back to the original system
 
@@ -128,6 +132,7 @@ The system lives only on the card, in the `EDFC` folder. **Do not delete the `ED
 
 1. From the copy you made in section 1, copy into the card's `EDFC` folder only the system files: `OS.BIN`, the `OVL*.BIN` and the `OVE*.BIN`, replacing the ones there.
 2. Do not copy the `EDFC\SAVE` folder over: the one in the copy is older than the saves on the card.
+3. `FDSOS.BIN`, `OVLFDS.BIN` and `MAPS\248.RBF` can stay: the original system does not use them.
 
 To undo only the last write, use the files in the app's backup (**File > Open the last backup**).
 
@@ -143,6 +148,7 @@ The covers, info cards and cheats left in `EDFC` do not get in the way of the or
 | Error 58 when opening a battery game | the card's allocation unit is smaller than 32 KB: copy everything to the PC, format with 32 KB (section 1) and copy it back |
 | Game gone from Favorites or Recent | it changed folder when organising: add it again |
 | `EDFC/OVL*.BIN` missing on screen | write the card with **Install or update the system** ticked |
+| FDS game with a grey or scrambled screen, frozen | put your own FDS BIOS in `EDFC\DISKSYS.ROM` (section 4) |
 | Windows warns "unknown publisher" | the `.exe` is not signed; check the release's SHA-256 |
 
 ---

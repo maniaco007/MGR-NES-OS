@@ -7,6 +7,7 @@
 1. **Copie o cartão SD inteiro para o PC**, principalmente a pasta `EDFC` (o sistema do cartucho) e os saves. É essa cópia que permite voltar ao sistema original.
 2. Tenha as suas ROMs (`.nes` e `.fds`, soltas ou em `.zip`) numa pasta do computador, ou já no cartão. O programa **não traz ROMs**.
 3. O cartão precisa estar em **FAT16 ou FAT32, com unidade de alocação (cluster) de 32 KB ou mais**. Com menos, o cartucho dá **erro 58** ao abrir um jogo com bateria depois do primeiro save. O Windows costuma formatar cartões de 8 a 16 GB em FAT32 com 8 KB: ao formatar (botão direito na unidade > **Formatar**), escolha **32 kilobytes** em "Tamanho da unidade de alocação". **Formatar apaga o cartão: copie tudo para o PC antes.** O plano de gravação avisa quando o cartão está com menos de 32 KB.
+4. **Veja qual é o seu cartucho** em **START > Info Sistema** (no menu de fábrica, Device Info). Com **CPLD 2**, o cartão é montado só pelo Gerenciador. Com **CPLD 1**, o Disk System de fábrica trava: ao gravar, escolha também a sua BIOS do Disk System (`DISKSYS.ROM`, 8 KB) em **Gravar no cartão** (seção 4). Fotos e tabela no [README](README.md#qual-é-o-seu-cartucho).
 
 
 ## 2. O Gerenciador
@@ -53,6 +54,7 @@ Num cartão vazio, marque **Instalar ou atualizar o sistema MGR NES OS** e grave
    - **Gravar os cheats por jogo**
    - **Refazer capas, fichas e cheats que o cartão já tem**
    - **Esconder a pasta EDFC na lista de jogos**
+   - **BIOS do Disk System** (só cartucho com CPLD 1): **Escolher…** a sua `DISKSYS.ROM` de 8 KB, e o programa a grava em `EDFC`
 2. Clique em **Preparar plano** para só conferir, ou em **Gravar no cartão…**. O plano mostra arquivo por arquivo o que será criado ou trocado.
 3. Confirme. O que for substituído vai antes para um backup no PC (**Arquivo > Abrir o último backup**). Depois de gravar, o programa lê de volta e confere.
 4. Use **Remover com segurança** do Windows antes de tirar o cartão.
@@ -104,6 +106,7 @@ A barra de baixo da tela sempre mostra os botões que valem naquela tela.
   - **Tema:** um dos 9 temas de cores do menu (veja a imagem dos temas no README, seção "O menu").
   - **Salvar estado:** liga o save state (padrão **NÃO**).
   - **Salvar** e **Carregar:** as teclas do save state durante o jogo (padrão **BAIXO + START** salva e **CIMA + START** carrega).
+  - **Capas:** **SIM** mostra a tela de título ao lado da lista; **NÃO** mostra os nomes na linha inteira e não procura capas (útil se a lista estiver lenta numa pasta grande).
 - **English / Portugues:** troca o idioma do menu. A escolha fica gravada junto com as Opções.
 - **Info Sistema** (terceiro quadro): versões do sistema (OS), da BIOS e do CPLD do cartucho, e a data do firmware.
 - **Mappers:** a tela abaixo.
@@ -119,6 +122,7 @@ Lista os mappers que o cartucho roda com os núcleos do cartão (`EDFC\MAPS` e `
 
 - Os saves de bateria continuam como no sistema de fábrica do cartucho.
 - O save state funciona como no sistema de fábrica: ligue em **Opções** e use as teclas configuradas durante o jogo. Em jogos cujo mapper não tem save state, a tela mostra **Sem save state**.
+- **Disk System:** funciona como no sistema de fábrica, sem BIOS externa. Em alguns cartuchos (os que mostram **CPLD 1** em Info Sistema), o jogo de FDS abre com a tela cinza ou embaralhada e trava, também no menu de fábrica. Nesse caso, escolha a sua BIOS do Disk System em **Gravar no cartão** (arquivo de 8 KB; ela é da Nintendo e não vem com o programa) e grave: ela vai para `EDFC\DISKSYS.ROM`. Com ela, o menu abre os `.fds` pelo núcleo FDS do OpenFirmware N8 (`EDFC\FDSOS.BIN` e `EDFC\MAPS\248.RBF`, gravados pelo programa): a tela fica preta uns segundos e o jogo começa. Ao apertar **RESET**, o progresso é gravado no próprio `.fds` e o cartucho volta ao menu. Abra o jogo pela lista: o START de repetir o último jogo ainda usa o núcleo de fábrica.
 
 ## 5. Voltar ao sistema original
 
@@ -126,6 +130,7 @@ O sistema fica só no cartão, na pasta `EDFC`. **Não apague a pasta `EDFC`: os
 
 1. Da cópia que você fez na seção 1, copie para a pasta `EDFC` do cartão só os arquivos do sistema: `OS.BIN`, os `OVL*.BIN` e os `OVE*.BIN`, substituindo os que estão lá.
 2. Não copie por cima a pasta `EDFC\SAVE`: a da cópia é mais antiga que os saves que estão no cartão.
+3. `FDSOS.BIN`, `OVLFDS.BIN` e `MAPS\248.RBF` podem ficar: o sistema original não usa esses arquivos.
 
 Para desfazer só a última gravação, use os arquivos do backup do programa (**Arquivo > Abrir o último backup**).
 
@@ -140,6 +145,7 @@ As capas, as fichas e as trapaças que ficam em `EDFC` não atrapalham o sistema
 | Capas falharam ao baixar | verifique a internet e leia a pasta de novo |
 | Erro 58 ao abrir um jogo com bateria | o cartão está com unidade de alocação menor que 32 KB: copie tudo para o PC, formate com 32 KB (seção 1) e copie de volta |
 | Jogo sumiu dos Favoritos ou Recentes | ele mudou de pasta ao organizar: favorite de novo |
+| Jogo de FDS com tela cinza ou embaralhada, travado | ponha a sua BIOS do FDS em `EDFC\DISKSYS.ROM` (seção 4) |
 | Falta `EDFC/OVL*.BIN` na tela | grave o cartão com **Instalar ou atualizar o sistema** marcado |
 | Windows avisa "editor desconhecido" | o `.exe` não é assinado; confira o SHA-256 da release |
 
