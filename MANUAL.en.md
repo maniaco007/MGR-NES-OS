@@ -24,6 +24,8 @@ Open `MGR-NES-OS-Gerenciador.exe`. On the left: **NES**, **Disk System**, **Syst
 
 In **Options ▸**, **This console's folders** chooses how the games sit inside `Nes` and `Famicom Disk System`: **Console folder only**, **Console and letter**, **Console and region** or **Console, region and letter**.
 
+- **Same subfolders as on the computer**: keeps your own organisation. The subfolders of the folder you picked in **Browse…** go to the root of the card with their games (`Translated\RPG` on the PC becomes `Translated\RPG` on the card). A ROM loose in the picked folder goes to `Nes` or `Famicom Disk System`. If your NES and Disk System folders are together on the PC, pick the same folder on both pages and choose this option on both. Accents are removed from folder names, and a folder called `Favoritos` or `Recentes` gets `(PC)` added, because the menu uses those names for its own lists. Games already on the card do not move. Only `Nes` and `Famicom Disk System` get a folder picture.
+
 - **Also organise the games already on the card (they change folder)**: unticked, the card's games stay where they are. Ticked, they go to `Nes` and `Famicom Disk System` the chosen way. Each move shows in the plan before writing. A game with the same name as another at the destination stays where it is, and only folders left empty are removed.
 - **Folders to keep…** lists the card's folders. A ticked folder goes whole into the console folder, without splitting its games (for example, `Disk System\Hacks` becomes `Famicom Disk System\Hacks`).
 - A file that is not a ROM (a `.sav` next to the game, for example) is not moved. Moving a game to another folder may drop it from the console's Favorites and Recent: add it again.
@@ -61,7 +63,9 @@ On an empty card, tick **Install or update the MGR NES OS system** and write: th
 
 Rules the app follows: a ROM already on the card is never replaced, deleted or renamed, and only changes folder when **Also organise the games already on the card** is ticked; `FAVS.DAT` and `RECENTS.DAT` are only created when missing; a game's cheat file is only replaced when you change the list in the app (what was switched on in the console stays); `MAPROUT.BIN` and the cartridge cores are only written when missing, with two exceptions that go to the backup first: a 512-byte `MAPROUT.BIN` table (the factory one or the one from versions 1.0.0 and 1.0.1) becomes the 1 KiB one, which includes NES 2.0 mappers above 255, and the `104.RBF` written by earlier versions is updated; ROMs are copied in alphabetical order; if the card changes between the plan and the write, nothing is written.
 
-> In a large collection the first conversion takes time: about 1 second per picture and per theme. To get started quickly, write the MGR theme only and tick the 9 themes later.
+**Ready-made art library:** in **Write to the card**, the **Download art** button (or **Help > Download the ready-made art library**) downloads, only once, an 85 MB file with 5,280 pictures already converted for the 9 themes. With it, covers take seconds. A picture that is not in the library (a cover of your own, for example) is converted on the PC.
+
+> Without the library, the first conversion of a large collection takes time. To get started quickly, write the MGR theme only and tick the 9 themes later.
 
 ![Disk System page](imagens/app-fds.png)
 

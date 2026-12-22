@@ -40,7 +40,7 @@ One page for **NES** and one for **Disk System**. With it you:
 2. identify each game against the No-Intro database;
 3. **download the title screen and the cheats** and convert them to the console's format, on your PC;
 4. review the list: picture preview with the info card, **upload, paste or choose another** cover, search, upload, view or rename cheats, choose the info card data, change the name on the card, add or remove games;
-5. choose **each console's folders** (console only, by letter, by region or both) and, if you want, organise the games already on the card the same way, keeping whole the folders you tick;
+5. choose **each console's folders** (console only, by letter, by region, both, or **the same subfolders as on the computer**) and, if you want, organise the games already on the card the same way, keeping whole the folders you tick;
 6. see the **plan file by file**; nothing is written until you say "yes". **A ROM already on the card is never replaced, deleted or renamed**, and only changes folder if you ask to organise; anything replaced first goes to a backup on the PC;
 7. install the system (`EDFC` folder), the pictures in the 9 themes and the folder pictures, also on a new or formatted card.
 
@@ -82,7 +82,7 @@ Everything else is the same on both: same program, same system, same options. Wi
 ## Known limits
 
 - Version **1.0.3**, the fourth published one.
-- Each picture takes about 1 second per theme to convert: with the 9 themes, a collection of thousands of games takes hours the first time. After that only what is missing is converted.
+- With the **ready-made art library** (**Download art** button, 85 MB, only once), the covers for the 9 themes take seconds. Only a picture that is not in the library is converted on the PC.
 - Cheats only for NES games (Game Genie, up to 15 per game in the list, 5 on at the same time).
 - The app has no theme editor yet.
 - The info card depends on the game being in the app's game data; without data it shows only size and mapper.

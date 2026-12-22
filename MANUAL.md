@@ -24,6 +24,8 @@ Abra `MGR-NES-OS-Gerenciador.exe`. À esquerda: **NES**, **Disk System**, **Sist
 
 Em **Opções ▸**, **Pastas deste console** escolhe como os jogos ficam dentro de `Nes` e de `Famicom Disk System`: **Só a pasta do console**, **Console e letra**, **Console e região** ou **Console, região e letra**.
 
+- **As mesmas subpastas do computador**: mantém a sua organização. As subpastas da pasta escolhida em **Procurar…** vão para a raiz do cartão com os jogos dentro (`Traduzidas\RPG` no PC vira `Traduzidas\RPG` no cartão). A ROM solta na pasta escolhida vai para `Nes` ou `Famicom Disk System`. Se as pastas de NES e de Disk System estão juntas no PC, escolha a mesma pasta nas duas páginas e marque esta opção nas duas. Acentos saem do nome da pasta, e uma pasta chamada `Favoritos` ou `Recentes` ganha `(PC)` no nome, porque o menu usa esses nomes para as listas dele. Os jogos que já estão no cartão não mudam de lugar. A imagem de pasta só aparece em `Nes` e `Famicom Disk System`.
+
 - **Organizar também os jogos que já estão no cartão (mudam de pasta)**: desmarcado, os jogos do cartão ficam onde estão. Marcado, eles vão para `Nes` e `Famicom Disk System` do jeito escolhido. Cada mudança aparece no plano antes de gravar. Jogo com o mesmo nome de outro no destino fica onde está, e só pasta que ficou vazia é removida.
 - **Pastas a manter…** lista as pastas do cartão. A pasta marcada vai inteira para dentro da pasta do console, sem separar os jogos (por exemplo, `Disk System\Hacks` vira `Famicom Disk System\Hacks`).
 - Arquivo que não é ROM (um `.sav` ao lado do jogo, por exemplo) não é movido. Mudar um jogo de pasta pode tirar ele dos Favoritos e dos Recentes do console: favorite de novo.
@@ -61,7 +63,9 @@ Num cartão vazio, marque **Instalar ou atualizar o sistema MGR NES OS** e grave
 
 Regras que o programa segue: ROM que já está no cartão nunca é trocada, apagada nem renomeada, e só muda de pasta quando **Organizar também os jogos que já estão no cartão** está marcado; `FAVS.DAT` e `RECENTS.DAT` só são criados quando faltam; o arquivo de trapaças de um jogo só é trocado quando você muda a lista no programa (o que foi ligado no console fica); `MAPROUT.BIN` e os núcleos do cartucho só são gravados quando faltam, com duas exceções que vão antes para o backup: a tabela `MAPROUT.BIN` de 512 bytes (a de fábrica ou a das versões 1.0.0 e 1.0.1) vira a de 1 KiB, que inclui os mappers NES 2.0 acima de 255, e o `104.RBF` gravado pelas versões anteriores é atualizado; as ROMs são copiadas em ordem alfabética; se o cartão mudar entre o plano e a gravação, nada é gravado.
 
-> Numa coleção grande, a primeira conversão leva tempo: cerca de 1 segundo por imagem e por tema. Para começar rápido, grave só o tema MGR e marque os 9 temas depois.
+**Base de artes prontas:** em **Gravar no cartão**, o botão **Baixar artes** (ou **Ajuda > Baixar a base de artes prontas**) baixa uma vez só um arquivo de 85 MB com 5.280 imagens já convertidas para os 9 temas. Com ele, as capas saem em segundos. A imagem que não está na base (uma capa sua, por exemplo) é convertida no PC.
+
+> Sem a base, a primeira conversão de uma coleção grande leva tempo. Para começar rápido, grave só o tema MGR e marque os 9 temas depois.
 
 ![Página Disk System](imagens/app-fds.png)
 

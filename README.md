@@ -40,7 +40,7 @@ Uma página para o **NES** e outra para o **Disk System**. Com ele você:
 2. identifica cada jogo pelo banco No-Intro;
 3. **baixa a tela de título e as trapaças** e converte para o formato do console, no seu computador;
 4. confere a lista: prévia da imagem com a ficha, **enviar, colar ou escolher outra** capa, buscar, enviar, ver ou renomear trapaças, escolher os dados da ficha, mudar o nome no cartão, incluir ou tirar jogos;
-5. escolhe as **pastas de cada console** (só o console, por letra, por região ou os dois) e, se quiser, organiza do mesmo jeito os jogos que já estão no cartão, mantendo inteiras as pastas que você marcar;
+5. escolhe as **pastas de cada console** (só o console, por letra, por região, os dois, ou **as mesmas subpastas do computador**) e, se quiser, organiza do mesmo jeito os jogos que já estão no cartão, mantendo inteiras as pastas que você marcar;
 6. vê o **plano arquivo por arquivo** e só grava depois do seu "sim". **ROM que já está no cartão nunca é trocada, apagada nem renomeada**, e só muda de pasta se você mandar organizar; o que for substituído vai antes para um backup no PC;
 7. instala o sistema (pasta `EDFC`), as imagens nos 9 temas e as imagens das pastas, também num cartão novo ou formatado.
 
@@ -82,7 +82,7 @@ O resto é igual nos dois: mesmo programa, mesmo sistema, mesmas opções. Com C
 ## Limites conhecidos
 
 - Versão **1.0.3**, a quarta publicada.
-- Cada imagem leva cerca de 1 segundo por tema para converter: com os 9 temas, uma coleção de milhares de jogos leva horas na primeira vez. Depois, só o que falta é convertido.
+- Com a **base de artes prontas** (botão **Baixar artes**, 85 MB, uma vez só), as capas dos 9 temas saem em segundos. Só a imagem que não está na base é convertida no PC.
 - Trapaças só para jogos de NES (Game Genie, até 15 por jogo na lista, 5 ligadas ao mesmo tempo).
 - O aplicativo ainda não tem editor de temas.
 - A ficha do jogo depende de o jogo estar na lista de dados do programa; sem dados, mostra só tamanho e mapper.
