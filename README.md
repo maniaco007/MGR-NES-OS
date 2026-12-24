@@ -21,7 +21,7 @@ Um projeto [Maniaco Game Room](https://www.maniacogameroom.com.br/).
 - **9 temas** de cor, escolhidos em Opções.
 - **Português ou inglês**, escolhido no Menu Principal.
 - **Save state** e **Famicom Disk System** como no sistema de fábrica (o FDS não pede BIOS externa).
-- **FDS em cartuchos com CPLD 1** (veja Info Sistema), onde o FDS de fábrica trava com a tela cinza: com a sua BIOS do FDS em `EDFC\DISKSYS.ROM`, o menu abre os `.fds` pelo núcleo FDS do OpenFirmware N8.
+- **FDS em cartuchos com CPLD 1** (veja Info Sistema), onde o FDS de fábrica trava com a tela cinza: com a sua BIOS do FDS em `EDFC\DISKSYS.ROM`, o menu abre os `.fds` pelo núcleo FDS do [OpenFirmware N8](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion), de LuiskAycardi.
 - **Capas: SIM / NÃO** nas Opções: com NÃO, a lista usa a linha inteira e não procura capas.
 - Pastas com mais de 254 jogos abrem como uma lista contínua.
 - Jogos **NES 2.0 com mapper acima de 255** (por exemplo Quest Forge, mapper 268) rodam quando há núcleo para eles; sem núcleo, o menu avisa e volta à lista.
@@ -86,5 +86,15 @@ O resto é igual nos dois: mesmo programa, mesmo sistema, mesmas opções. Com C
 - Trapaças só para jogos de NES (Game Genie, até 15 por jogo na lista, 5 ligadas ao mesmo tempo).
 - O aplicativo ainda não tem editor de temas.
 - A ficha do jogo depende de o jogo estar na lista de dados do programa; sem dados, mostra só tamanho e mapper.
+
+## Créditos
+
+**[OpenFirmware N8](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion)**, de **Luis Carlos Aycardi Salgado** ([LuiskAycardi](https://github.com/LuiskAycardi)): firmware livre para o EverDrive N8, sob a **GPL-3.0-or-later**. Vêm dele, no MGR NES OS:
+
+- os núcleos dos mappers extras (`100`, `101`, `102`, `104` e `105.RBF`) e as rotas deles no `MAPROUT.BIN`;
+- o núcleo do Disk System para cartuchos com CPLD 1 (`248.RBF`);
+- o `FDSOS.BIN`, uma versão modificada do OS dele. A fonte está em [codigo-fonte-fdsos](codigo-fonte-fdsos/).
+
+Esses arquivos seguem a GPL, não a licença do MGR NES OS. Versões e código-fonte de cada um: [LICENCA.md](LICENCA.md#componentes-do-openfirmware-n8-gpl-30-or-later).
 
 Licença: [LICENCA.md](LICENCA.md). Sem ROMs. Projeto independente, sem ligação com a Nintendo ou a Krikzz.
