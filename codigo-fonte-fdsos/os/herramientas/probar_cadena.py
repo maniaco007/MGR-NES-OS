@@ -6,6 +6,8 @@ El módulo de FDS del menu MGR deja la imagen de EDFC/FDSOS.BIN en $8000 con cad
 .fds, y salta a $8000 como la BIOS. Aquí la BIOS arranca ese mismo OS.BIN y después se ponen los dos campos.
 Comprueba: lanza el .fds sin pasar por el menú, con el EDFC/MAPS/248.RBF; al RESET guarda el disco en el .fds y
 vuelve a la BIOS (reg 9 = 0), que carga otra vez el EDFC/OS.BIN. Sin 248.RBF: el mensaje y, al RESET, la BIOS.
+Un .nes (mapper 5) con «Salvar estado» en Sí: save states con el nombre del registro, las teclas y el idioma del menu MGR;
+el registro, las opciones y la PRG-RAM siguen ahí al volver (por RESET y por el menú dentro del juego).
 Necesita mtools, mkfs.fat y sfdisk (WSL)."""
 import argparse, os, pathlib, shutil, struct, subprocess, sys, zlib
 
@@ -13,7 +15,7 @@ RAIZ = pathlib.Path(__file__).resolve().parents[2]                 # ferramentas
 OF = RAIZ / 'tools'                                               # tools/bios y tools/fds del v1.2.0
 sys.path.insert(0, str(OF / 'bios'))
 sys.path.insert(0, str(OF / 'fds'))
-from maquina import Maquina, SD   # noqa: E402
+from maquina import Maquina, SD, solo_es   # noqa: E402
 import fds as fdsmod              # noqa: E402
 
 p = argparse.ArgumentParser()
@@ -30,8 +32,9 @@ etiquetas = {}
 for linea in (RAIZ / 'os/build/os.lbl').read_text().splitlines():
     x = linea.split()
     etiquetas[x[2][1:]] = int(x[1], 16)
-CAD_MODO, CAD_CLUS = etiquetas['cad_modo'], etiquetas['cad_clus']
+CAD_MODO, CAD_CLUS, CAD_TAM = (etiquetas[n] for n in ('cad_modo', 'cad_clus', 'cad_tam'))
 PART = 8192 * 512
+MAPROUT = (RAIZ.parents[1] / 'terceiros/openfirmware-beta7/x/OpenFirmware-N8-v1.3.0-beta7/SD/EDFC/MAPROUT.BIN').read_bytes()
 
 fallos = []
 def comprobar(cond, texto):
@@ -87,7 +90,10 @@ def imagen(nombre, con_rbf=True):
     img = t / nombre
     subprocess.run(['sh', str(OF / 'bios/hacer_sd.sh'), str(img), '32', 'si', str(edfc)], check=True,
                    stdout=subprocess.DEVNULL)
-    arch = [('EDFC/FDSOS.BIN', OSB), ('EDFC/DISKSYS.ROM', BIOS_FDS), ('DISCO.FDS', FDS)]
+    CON = RAIZ / 'os/build'
+    arch = [('EDFC/FDSOS.BIN', OSB), ('EDFC/FDSOSX.BIN', (CON / 'OSX.BIN').read_bytes()), ('EDFC/FDSLANG.BIN', (CON / 'LANG.BIN').read_bytes()),
+            ('EDFC/FDSNSF.BIN', (CON / 'NSFPLAY.BIN').read_bytes()), ('EDFC/FDSROUT.BIN', bytes(MAPROUT)),
+            ('EDFC/DISKSYS.ROM', BIOS_FDS), ('DISCO.FDS', FDS)]
     if con_rbf:
         arch.append(('EDFC/MAPS/248.RBF', RBF248))
     for n, d in arch:
@@ -96,7 +102,7 @@ def imagen(nombre, con_rbf=True):
     return img.read_bytes()
 
 def cluster(img, nombre11):
-    """Primer clúster de una entrada de la raíz de la FAT32 de la partición."""
+    """Primer clúster y tamaño de una entrada de la raíz de la FAT32 de la partición."""
     b = img[PART:PART + 512]
     bps, spc, rsv, nf = struct.unpack_from('<HBHB', b, 11)
     fsz, raiz = struct.unpack_from('<I', b, 36)[0], struct.unpack_from('<I', b, 44)[0]
@@ -104,7 +110,7 @@ def cluster(img, nombre11):
     for k in range(0, spc * bps, 32):
         e = img[ini + k:ini + k + 32]
         if e[:11] == nombre11:
-            return struct.unpack_from('<H', e, 20)[0] << 16 | struct.unpack_from('<H', e, 26)[0]
+            return struct.unpack_from('<H', e, 20)[0] << 16 | struct.unpack_from('<H', e, 26)[0], struct.unpack_from('<I', e, 28)[0]
     raise KeyError(nombre11)
 
 def leer(m, ruta):
@@ -117,14 +123,20 @@ def leer(m, ruta):
 def en_bios(m):
     return not m.bios_off() and m.cpu.pc >= 0xC000
 
+def poner_cadena(m, img, nombre11, sin_tam=False):
+    """Lo que deja el módulo del menu MGR en la imagen, antes de saltar a $8000."""
+    c, tam = cluster(img, nombre11)
+    if sin_tam or nombre11.endswith((b'NES', b'FDS')): tam = 0    # el menu MGR solo da el tamaño de los .unif y .nsf
+    for dir_, v, n in ((CAD_MODO, 1, 1), (CAD_CLUS, c, 4), (CAD_TAM, tam, 4)):
+        m.prgram[0x18000 | (dir_ & 0x7FFF):0x18000 | ((dir_ & 0x7FFF) + n)] = v.to_bytes(n, 'little')
+    m.n_cfg = len(m.fpga_cfgs)                    # a BIOS já configurou o 255.RBF
+    return c
+
 def arrancar_cadena(img):
     """La BIOS arranca el OS.BIN (= FDSOS.BIN) y se ponen los campos del modo cadena, como el módulo del menu MGR."""
     m = Maquina(bios, SD(img, sdhc=True))
     ok = m.arrancar_bios() == 'parada' and m.cpu.pc == 0x8000
-    c = cluster(img, b'DISCO   FDS')
-    m.prgram[0x18000 | (CAD_MODO & 0x7FFF)] = 1
-    m.prgram[0x18000 | (CAD_CLUS & 0x7FFF):0x18000 | ((CAD_CLUS + 4) & 0x7FFF)] = c.to_bytes(4, 'little')
-    m.n_cfg = len(m.fpga_cfgs)                    # a BIOS já configurou o 255.RBF
+    c = poner_cadena(m, img, b'DISCO   FDS', sin_tam=True)
     return m, ok, c
 
 # Lo que el OS de fábrica tiene en el banco 8 (con pila): registro del último juego y opciones, cada uno con su firma.
@@ -162,7 +174,7 @@ comprobar(leer(m, 'DISCO.FDS') == esperado and esperado != FDS, 'el .fds de la S
 comprobar(m.prgram[0x10180:0x10184] != b'N8FD', 'la marca N8FD se borra')
 m.mapper = 0xFF
 r = m.correr(4_000_000, lambda m: m.bios_off() and 0x8000 <= m.cpu.pc < 0xFC00)
-comprobar(r == 'parada' and m.cpu.pc == 0x8000 and bytes(m.prgram[0x18000:0x1FB00]) == OSB[0x4000:0x4000 + 0x7B00],
+comprobar(r == 'parada' and m.cpu.pc == 0x8000 and bytes(m.prgram[0x18000:0x1FB00]) == OSB[0x6000:0x6000 + 0x7B00],
           'la BIOS vuelve a cargar el EDFC/OS.BIN (el menu MGR en la tarjeta real) y salta a $8000')
 
 # ---------------------------------------------------------------- 2. sin 248.RBF: el aviso y, al RESET, la BIOS
@@ -176,6 +188,158 @@ m.reset_consola()
 r = m.correr(20_000_000, en_bios, nmi_cada=9000)
 comprobar(cfg_bien(m), 'y las opciones siguen ahí')
 comprobar(r == 'parada' and not m.sd.escrituras, 'al RESET vuelve a la BIOS, sin escribir en la SD')
+
+# ---------------------------------------------------------------- 3. un .nes con save states (mapper 5, como Castlevania III)
+# El juego de prueba y las pulsaciones son los de probar_ss.py (que es un programa entero: se toman sus trozos).
+fuente = (pathlib.Path(__file__).parent / 'probar_ss.py').read_text(encoding='utf-8')
+def trozo(ini, fin):
+    i = fuente.index(ini)
+    return fuente[i:fuente.index(fin, i)]
+exec(trozo('def ensamblar(', '# ------------------------------------------------------------------ la SD')
+     + trozo('NMI_CADA = 3000', 'def ss_reg(') + trozo('def pantalla_ss(', '# =====') + trozo('def rom_sin_prgram(', 'imgs10b'))
+
+NOMBRE = "Castlevania III - Dracula's Curse (USA)"
+def imagen_nes(nombre, rom):
+    imagen(nombre)
+    img = t / nombre
+    for n, d in (('EDFC/MAPS/103.RBF', RBF248), (NOMBRE + '.nes', rom)):
+        (t / 'tmp.bin').write_bytes(d)
+        subprocess.run(['mcopy', '-o', '-i', f'{img}@@{PART}', str(t / 'tmp.bin'), f'::{n}'], check=True)
+    return img.read_bytes()
+
+def cadena_nes(img, ss=1, teclas=(0x14, 0x18), lang=0x04, pila=0, corto=b'CASTLE~1NES', nombre=None):
+    m = Maquina(bios, SD(img, sdhc=True))
+    ok = m.arrancar_bios() == 'parada' and m.cpu.pc == 0x8000
+    c = poner_cadena(m, img, corto)
+    reg = bytearray(b'\x77' * 0x10B)
+    reg[0:10] = c.to_bytes(4, 'little') + bytes(4) + bytes([pila, 0])
+    n = (nombre or NOMBRE + '.nes').encode() + b'\0'
+    reg[10:10 + len(n)] = n
+    cfg = bytearray(CFG)
+    cfg[0x7B9D - 0x7B4B:0x7BA1 - 0x7B4B] = bytes([lang, ss, *teclas])
+    m.banco8 = bytes(reg + cfg)
+    m.prgram[0x11A40:0x11A40 + len(m.banco8)] = m.banco8
+    m.prgram[0:0x2000] = bytes((i * 29 + 7) & 0xFF for i in range(0x2000))       # la partida que cargó el menu MGR
+    r = m.correr(60_000_000, solo_es(lambda m: m.mapper != 0xFF), nmi_cada=9000)
+    return m, ok and r == 'parada'
+def banco8_bien(m):
+    return bytes(m.prgram[0x11A40:0x11A40 + len(m.banco8)]) == m.banco8
+
+SST = f'EDFC/STATES/{NOMBRE}.sst'
+img5 = imagen_nes('cad3.img', rom_sin_prgram(5))
+m, ok = cadena_nes(img5, pila=2)
+partida = bytes(m.prgram[0:0x2000])
+comprobar(ok and m.mapper == 5, f'.nes: se lanza sin pasar por el menú (mapper {m.mapper})')
+comprobar(m.fpga.get(144) == 1 and list(m.ss_combos) == [0x14, 0x18, 0x28], f'.nes: motor en marcha y teclas del menu MGR ({m.fpga.get(144)}, {m.ss_combos})')
+comprobar(banco8_bien(m), '.nes: registro y opciones del menu MGR intactos durante el juego')
+comprobar(partida == bytes((i * 29 + 7) & 0xFF for i in range(0x2000)), '.nes: la PRG-RAM con la partida, sin tocar')
+m.correr(3000)
+fotogramas(m, 5)
+pulsar(m, 0x14)
+fotogramas(m, 2)
+v = m.ram[0x12]
+d = leer(m, SST)
+comprobar(d[:4] == b'N8ST' and d[5] == 5, f'.nes: Abajo+Start guarda en {SST} ({d[:10].hex()})')
+fotogramas(m, 40)
+antes = m.ram[0x12]
+pulsar(m, 0x18)
+fotogramas(m, 2)
+comprobar((antes - v) & 0xFF >= 39 and (m.ram[0x12] - v) & 0xFF <= 2, f'.nes: Arriba+Start vuelve al punto guardado ({v}, {antes}, {m.ram[0x12]})')
+comprobar(banco8_bien(m), '.nes: y registro y opciones siguen intactos')
+fotogramas(m, 5)
+fotogramas(m, 3, 0x28)
+pan = pantalla_ss(m)
+comprobar('Voltar' in pan, f'.nes: el menú dentro del juego, en portugués\n{pan}')
+m2 = m
+m, ok = cadena_nes(img5, lang=0x84, pila=2)
+m.correr(3000); fotogramas(m, 5); fotogramas(m, 3, 0x28)
+pan = pantalla_ss(m)
+comprobar('Voltar' not in pan and 'ack' in pan, f'.nes: y en inglés con el menu MGR en inglés\n{pan}')
+for _ in range(6):                             # hasta «volver al menú del OS» (la última)
+    if [l for l in pan.splitlines() if '▶' in l and 'menu' in l.lower()]:
+        break
+    m.pad = 0x04; m.correr(3000); m.pad = 0; m.correr(3000)
+    pan = m.pantalla()
+m.pad = 0x80
+r = m.correr(80_000_000, en_bios, nmi_cada=9000)
+m.pad = 0
+comprobar(r == 'parada', f'.nes: volver al menú desde el juego: a la BIOS (PC ${m.cpu.pc:04X})')
+comprobar(banco8_bien(m) and bytes(m.prgram[0:0x2000]) == partida, '.nes: con el registro, las opciones y la partida para el OS de fábrica')
+m = m2
+m.reset_consola()
+r = m.correr(80_000_000, en_bios, nmi_cada=9000)
+comprobar(r == 'parada' and banco8_bien(m) and bytes(m.prgram[0:0x2000]) == partida, '.nes: RESET con el menú abierto: a la BIOS, con todo intacto')
+m, ok = cadena_nes(img5, teclas=(0x28, 0x24))
+comprobar(ok and list(m.ss_combos) == [0x28, 0x24, 0x22], f'.nes: si las teclas chocan con la del menú, otra ({m.ss_combos})')
+m, ok = cadena_nes(img5, ss=0)
+comprobar(ok and not m.fpga.get(144, 0) & 1 and banco8_bien(m), '.nes: con «Salvar estado» en No, sin motor')
+m.reset_consola()
+r = m.correr(80_000_000, en_bios, nmi_cada=9000)
+comprobar(r == 'parada' and banco8_bien(m) and not m.sd.escrituras, '.nes: RESET: a la BIOS, sin escribir en la SD')
+
+# ---------------------------------------------------------------- 4. un .fds con «Salvar estado» en Sí: el motor, y el disco se guarda igual
+img = imagen('cad4.img')
+m, ok, c = arrancar_cadena(img)
+poner_cfg(m)
+m.prgram[0x11A4A:0x11A54] = b'DISCO.fds\0'
+m.prgram[0x11B9E] = 1
+cfg_ss = bytes(m.prgram[0x11B4B:0x11B4B + len(CFG)])
+def cfg_ss_bien():
+    return bytes(m.prgram[0x11A40:0x11B4B + len(CFG)]) == bytes(0x10B) + cfg_ss
+r = m.correr(60_000_000, lambda m: m.mapper != 0xFF, nmi_cada=9000)
+comprobar(r == 'parada' and m.mapper == 254 and m.fpga.get(144) == 1 and list(m.ss_combos) == [0x14, 0x18, 0x28],
+          f'.fds con save states: motor en marcha y teclas del menu MGR ({m.fpga.get(144)}, {m.ss_combos})')
+comprobar(cfg_ss_bien() and set(leer(m, 'EDFC/STATES/DISCO.sst')) == {0xFF}, '.fds: DISCO.sst creado; opciones intactas y registro vacío')
+m.prgrom[0x10000 + 65499] ^= 0x5A
+caras = [bytes(m.prgrom[k * 0x10000:k * 0x10000 + fdsmod.CARA]) for k in range(2)]
+esperado = FDS[:16] + b''.join(fdsmod.deshacer_cara(x, cambios[k]) for k, x in enumerate(caras))
+m.reset_consola()
+r = m.correr(80_000_000, en_bios, nmi_cada=9000)
+comprobar(r == 'parada' and cfg_ss_bien() and leer(m, 'DISCO.FDS') == esperado, '.fds: al RESET guarda el disco y vuelve a la BIOS')
+
+# ---------------------------------------------------------------- 5. UNIF, NSF y NSFe: datos en la SRAM, el RBF que toca, y vuelta con RESET
+def bloque(cc, d):
+    return cc + len(d).to_bytes(4, 'little') + d
+PRG, CHR = bytes((i * 7 ^ i >> 6) & 0xFF for i in range(0x20000)), bytes((i * 5 ^ i >> 5) & 0xFF for i in range(0x20000))
+UNIF = b'UNIF' + bytes([7]) + bytes(27) + bloque(b'MAPR', b'NES-TLROM\0') + bloque(b'DINF', bytes(204)) + bloque(b'BATR', b'\x01') \
+    + bloque(b'PRG0', PRG) + bloque(b'CHR0', CHR)
+DATOS = bytes((7 * i + (i >> 8)) & 0xFF for i in range(20000))
+def nsf(chips):
+    return b'NESM\x1a\x01\x05\x01' + bytes([0x00, 0x80, 0x00, 0x80, 0x03, 0x80]) + b'MUSICA'.ljust(96, b'\0') + bytes([0x1A, 0x41]) + bytes(8) \
+        + bytes([0x20, 0x4E, 0, chips]) + bytes(4) + DATOS
+def bloque_e(cc, d):                              # el NSFe, al revés: la longitud y el nombre
+    return len(d).to_bytes(4, 'little') + cc + d
+NSFE = b'NSFE' + bloque_e(b'INFO', bytes([0x00, 0x80, 0x00, 0x80, 0x03, 0x80, 0, 0, 3, 1])) + bloque_e(b'DATA', DATOS) + bloque_e(b'NEND', b'')
+def rbf(n):
+    return bytes((i * n + 5) & 0xFF for i in range(20000))
+img = imagen('cad5.img')
+for n, d in [(f'EDFC/MAPS/{k}.RBF', rbf(k)) for k in (100, 101, 102, 107, 108, 109, 124)] + [('JOGO.UNF', UNIF), ('MUSICA.NSF', nsf(0)), ('VRC7.NSF', nsf(2)), ('N106.NSF', nsf(16)),
+                                                                                    ('CINCOB.NSF', nsf(0x20)), ('MIX.NSF', nsf(3)), ('LISTA.NSF', NSFE)]:
+    (t / 'tmp.bin').write_bytes(d)
+    subprocess.run(['mcopy', '-o', '-i', f"{t / 'cad5.img'}@@{PART}", str(t / 'tmp.bin'), f'::{n}'], check=True)
+img = (t / 'cad5.img').read_bytes()
+
+m, ok = cadena_nes(img, corto=b'JOGO    UNF', nombre='Jogo Unif.unf')
+comprobar(ok and m.mapper == 4, f'UNIF: se lanza ({m.mapper})')
+comprobar(bytes(m.prgrom[:len(PRG)]) == PRG and bytes(m.chr[:len(CHR)]) == CHR, 'UNIF: la PRG y la CHR, byte a byte')
+comprobar(bytes(m.fpga_cfgs[-1][:20000]) == rbf(MAPROUT[4]) and banco8_bien(m), f'UNIF: con el {MAPROUT[4]}.RBF; registro y opciones enteros')
+comprobar(m.fpga.get(144) == 1, 'UNIF: y con save states')
+m.prgram[0:0x2000] = pila = bytes((i * 31 + 1) & 0xFF for i in range(0x2000))
+m.reset_consola()
+r = m.correr(80_000_000, en_bios, nmi_cada=9000)
+comprobar(r == 'parada' and banco8_bien(m), 'UNIF: RESET: a la BIOS, sin quedarse en el aviso')
+comprobar(leer(m, 'EDFC/SAVE/Jogo Unif.srm') == pila, 'UNIF: la partida con pila, en EDFC/SAVE/Jogo Unif.srm')
+
+for corto, nombre, chip in ((b'MUSICA  NSF', 'Musica.nsf', 107), (b'VRC7    NSF', 'Vrc7.nsf', 108), (b'N106    NSF', 'N106.nsf', 107),
+                            (b'CINCOB  NSF', '5B.nsf', 107), (b'MIX     NSF', 'Mix.nsf', 124), (b'LISTA   NSF', 'Lista.nsfe', 107)):
+    m, ok = cadena_nes(img, corto=corto, nombre=nombre)
+    p_ = bytes(m.prgrom)
+    comprobar(ok and DATOS in p_, f'{nombre}: se lanza, con todos sus datos (mapper {m.mapper})')
+    comprobar(bytes(m.fpga_cfgs[-1][:20000]) == rbf(chip), f'{nombre}: con el {chip}.RBF ({[k for k in (107, 108, 109, 124) if bytes(m.fpga_cfgs[-1][:20000]) == rbf(k)]})')
+    comprobar(p_[0x7E000:0x7E100] == (RAIZ / 'os/build/nsf_pt/banco.bin').read_bytes()[:0x100] and banco8_bien(m), f'{nombre}: el reproductor en portugués; registro y opciones enteros')
+    m.reset_consola()
+    r = m.correr(80_000_000, en_bios, nmi_cada=9000)
+    comprobar(r == 'parada' and banco8_bien(m) and not m.sd.escrituras, f'{nombre}: RESET: a la BIOS, sin escribir en la SD')
 
 print(f'\n{len(fallos)} fallos' if fallos else '\nTODO BIEN')
 sys.exit(1 if fallos else 0)

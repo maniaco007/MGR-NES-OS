@@ -1,6 +1,7 @@
 ; gg.s — trucos Game Genie: se aplican al lanzar un .nes y tienen su pantalla (Start). GPL-3.0-or-later, código propio.
 ;
-; Overlay 3 (segmento GGOVL; overlay.s lo lee de la tarjeta al banco 8, $7000, justo antes de cada llamada). Con la opción
+; Overlay 3 (segmento GGOVL; overlay.s lo lee de la tarjeta al banco 8, $7000, justo antes de cada llamada). Al lanzar
+; un .nes aplica siempre los parches de compatibilidad (compat: protecciones que leen $41xx, que no llega en el N8 de NES). Con la opción
 ; «Trucos Game Genie» en Sí (opc_bits bit 7; de fábrica No) y si existe EDFC/GG/<nombre de la ROM sin extensión>.txt, parchea la
 ; copia de la PRG que lanzar.s acaba de dejar en la SRAM (por la ventana $4800, reg 128 = PRG A18..A11) antes de saltar al juego.
 ; No toca la tarjeta (solo lee) ni el FPGA más que ese reg. Tabla de saltos en $7010:
@@ -9,8 +10,9 @@
 ;                  menú (no vuelve a quien llama: salta al bucle del menú) y Start vuelve a quien llama, que lanza el juego. Si el
 ;                  juego no es un .nes, no tiene archivo o este no tiene ningún truco, vuelve sin tocar la pantalla.
 ;   2 gg_aviso     (A sobre un juego, principal.s) con trucos activados, enseña dos líneas (filas 26 y 27) durante ~2 s o hasta un
-;                  botón: cuántos hay activados y cuántos no válidos. (Los resultados «aplicado / no encontrado» no se pueden
-;                  enseñar antes de lanzar —solo se saben con la PRG ya copiada, cuando el FPGA ya no tiene la fuente del OS—: los
+;                  botón: cuántos hay activados y cuántos no válidos. Acarreo = 0 si lo ha
+;                  enseñado: sigue a la vista mientras carga el juego (lanzar.s: l_vista). (Los resultados «aplicado / no
+;                  encontrado» no se pueden enseñar antes de lanzar —solo se saben con la PRG ya copiada, cuando el FPGA ya no tiene la fuente del OS—: los
 ;                  guarda N8GG y los enseña la pantalla de trucos.)
 ; El nombre del juego (pt_corto, pt_nom, pt_lfn, pt_len) lo prepara quien llama (partida_nombre).
 ;
@@ -53,13 +55,16 @@
 
         .setcpu "6502"
         .include "os.inc"
+        .include "textos_ids.inc"
 
         .import abrir_edfc, dir_buscar, dir_siguiente, dir_abrir, arch_abrir, arch_avanzar, arch_lba, arch_tam
         .import lfn_val, igual_largo, igual_corto, pt_lfn, pt_corto, pt_nom, pt_len, l_prg16
+        .importzp l_mapper, l_n20
         .import sd_leer_sector
         .import opc_bits, ppu_dir, espacio, sin_scroll, repetir, subir_filas, reencender, pintar_fijos, compon_ayuda
         .import fila_roja, fila_info
         .importzp sd_lba, sd_ptr, nombre, dir_ent
+        .import ovl_entrada0, ss_pedidos, lang_sector, sector, fat_error, idioma_cargado, ucs_a_fuente, lfn_lo
         .importzp ptr, nmis, botones, antes, nuevos, fila_sub, filas_pend, sel_ant
 
 REG_PRG  = 128
@@ -115,13 +120,16 @@ g_on:       .res 1              ; trucos activados y válidos
 g_inv:      .res 1              ; trucos no válidos
 g_sel:      .res 1              ; el truco elegido en la pantalla
 g_e:        .res 1              ; fin del nombre en la línea
-g_ioff:     .res 1              ; desplazamiento de los textos del idioma en gtab
+g_w:        .res 1              ; columnas del nombre (15 con resultado, 26 sin él)
+g_w1:       .res 1              ; g_w - 1 (la del «…»)
+g_rt:       .res 1              ; el texto del resultado de la fila (1-3), 0 = sin resultado
 g_num:      .res 1
 g_pa:       .res 2              ; dirección de la PPU de una fila del aviso
+g_ce:       .res 1              ; compat: la entrada de ctab
 
         .segment "GGOVL"
         ovl_cabecera OVL_GG
-        jmp     gg_aplicar              ; $7010
+        jmp     gg_lanzar               ; $7010
         jmp     gg_pantalla             ; $7013
         jmp     gg_aviso                ; $7016
 
@@ -140,8 +148,36 @@ g_pa:       .res 2              ; dirección de la PPU de una fila del aviso
 :
 .endmacro
 
-; Con la PRG ya en la SRAM: aplica los trucos activados del juego y deja el resultado en N8GG.
+; Al lanzar un .nes (lanzar.s: gg_aplicar): los parches y los trucos y, con «Save states» en Sí (N8OP +17, con +18 = su suma
+; + $A5; opciones.s), encadena el overlay de los save states (ss.s: lo lee encima de este y salta a su entrada; vuelve a
+; lanzar.s). Es lo último que se carga en la ranura de los overlays antes de saltar al juego: el overlay 4 se queda ahí
+; mientras dura (ss_prog.s). El de la EEPROM, lanzar.s lo carga antes.
+gg_lanzar:
+.ifdef REG9_JUEGO
+        ; Diagnóstico (make -C os N8_REG9_JUEGO=8, o 24 = $18): los bits del reg 9 del CPLD que el 1.26 pone al lanzar con
+        ; save states (bit 3 con la opción, bit 4 siempre). ¿Deja que la FPGA vea el mando en la NES? Sin medir. Aquí y no
+        ; en ram_lanzar porque la ROM residente está llena; después solo se escriben registros de la FPGA.
+        lda     #9
+        sta     REG_SEL
+        lda     REG_DAT
+        ora     #REG9_JUEGO
+        sta     REG_DAT
+.endif
+        jsr     gg_aplicar
+        jsr     ss_pedidos              ; (cadena.s)
+        beq     @no
+        lda     #OVL_EEP                ; (ss.s va en la ranura de la EEPROM: ss_preparar es su entrada 0)
+        jmp     ovl_entrada0
+@no:    rts
+
+; Con la PRG ya en la SRAM: los parches de compatibilidad (siempre) y, con la opción en Sí, los trucos activados del juego,
+; con el resultado en N8GG.
 gg_aplicar:
+        jsr     compat
+        lda     opc_bits                ; bit 7: «Trucos Game Genie» en Sí
+        bmi     :+
+        rts
+:
         ldx     #3
 @f:     lda     firma,x
         sta     REG,x
@@ -886,6 +922,71 @@ acceso: lda     g_o + 1
         ldy     #0
         rts
 
+; ---------------------------------------------------------------------------------------------- parches de compatibilidad
+; Juegos con una protección que lee registros del mapper en $4000-$41FF: en el N8 de NES esas lecturas no llegan a la CPU
+; (ve el bus abierto, docs/hardware-fpga.md) y el juego se cuelga. Se anula la comprobación en la copia de la PRG. Cada
+; entrada de ctab (9 bytes): mapper (de 8 bits, sin NES 2.0 alto), banco de 2 KiB de la PRG (reg 128), dirección en la
+; ventana, 4 bytes que tiene que haber ahí (si no, es otra versión: no se toca) y el byte nuevo para la posición +2.
+compat:
+        lda     l_n20
+        and     #$0F
+        bne     @fin                    ; mapper de más de 8 bits
+        ldx     #0
+@e:     stx     g_ce
+        lda     ctab,x
+        beq     @fin
+        cmp     l_mapper
+        bne     @sig
+        lda     ctab+1,x
+        ldy     #REG_PRG
+        sty     REG_SEL
+        sta     REG_DAT
+        ldy     #0
+        sty     REG_SEL                 ; el dato SPI otra vez en $4401
+        lda     ctab+2,x
+        sta     ptr
+        lda     ctab+3,x
+        sta     ptr+1
+@c:     lda     ctab+4,x
+        cmp     (ptr),y
+        bne     @sig
+        inx
+        iny
+        cpy     #4
+        bne     @c
+        ldx     g_ce
+        lda     ctab+8,x
+        ldy     #2
+        sta     (ptr),y
+@sig:   lda     g_ce
+        clc
+        adc     #9
+        tax
+        bne     @e
+@fin:   rts
+
+        .macro  parche mp, en_prg, b0, b1, b2, b3, nuevo        ; en_prg = posición en la PRG del primero de los cuatro bytes
+        .byte   mp, <((en_prg) >> 11)
+        .word   VENTANA + ((en_prg) & $7FF)
+        .byte   b0, b1, b2, b3, nuevo
+        .endmacro
+ctab:   ; Creatom (TXC, 132): LDA $4100 / AND #7 / CMP $04D1 / BEQ +3 / JMP $A353: JMP -> BIT
+        parche  132, $8026, $F0, $03, $4C, $53, $2C
+        ; F-15 City War (Idea-Tek, 173): ... CMP $F7 / BEQ +1 / RTI / JSR $FDD5: el RTI (sin interrupción: se cuelga) -> NOP
+        parche  173, $08BB, $F0, $01, $40, $20, $EA
+        ; y su segunda copia, escondida en la CHR ($5E70), que el juego pasa a la RAM ($0300) y llama al pulsar Start: en la tabla de
+        ; saltos de $D6B2, $0300 -> $034A (justo tras la comparación)
+        parche  173, $56B8, $94, $FB, $00, $03, $4A
+        ; Venice Beach Volleyball (Super Mega, 172): dos comprobaciones, ... CMP $06A5 / BEQ +3 / JMP $8001 (o $8002): JMP -> BIT
+        parche  172, $01DD, $F0, $03, $4C, $01, $2C
+        parche  172, $036B, $F0, $03, $4C, $02, $2C
+        ; Strike Wolf (TXC, 36): ... CMP $FF95,X / BNE -12 (espera para siempre), dos en cada banco de 32 KiB: BNE -> BIT zp
+        .repeat 4, B
+        parche  36, B * $8000 + $3703, $95, $FF, $D0, $F4, $24
+        parche  36, B * $8000 + $43AD, $95, $FF, $D0, $F4, $24
+        .endrepeat
+        .byte   0
+
 ; ---------------------------------------------------------------------------------------------- clave y tabla N8GT
 ; g_key = resumen de 32 bits (h = h x 33 + c, h0 = 5381) de pt_corto[0..7].
 clave:  lda     #<5381
@@ -1054,28 +1155,35 @@ es_nes: ldy     #8
         bne     @l
 @r:     rts
 
-; g_ioff = el desplazamiento de los textos del idioma del menú en gtab.
-idioma_off:
-        lda     opc_bits
-        lsr
-        lsr
-        lsr
-        lsr
-        and     #3
+; A = texto -> ptr. (Y no cambia)
+gtxt:   asl
         tax
-        lda     ioff_t,x
-        sta     g_ioff
+        lda     gg_txt,x
+        clc
+        adc     #<gg_txt
+        sta     ptr
+        lda     gg_txt + 1,x
+        adc     #>gg_txt
+        sta     ptr + 1
         rts
 
-; A = texto -> ptr.
-gtxt:   asl
-        clc
-        adc     g_ioff
-        tax
-        lda     gtab,x
-        sta     ptr
-        lda     gtab + 1,x
-        sta     ptr + 1
+; Los textos del idioma del menú (EDFC/LANG.BIN) encima de los ingleses. Si no se pueden leer, se quedan esos.
+gg_idioma:
+        lda     idioma_cargado
+        beq     @r
+        cmp     #IDIOMAS
+        bcs     @r
+        adc     #LG_GG                  ; (acarreo = 0)
+        jsr     lang_sector
+        bcs     @mal
+        ldx     #0
+@c:     lda     sector,x
+        sta     gg_txt,x
+        inx
+        bne     @c
+@r:     rts
+@mal:   lda     #0                      ; (que no quede como un error de la tarjeta)
+        sta     fat_error
         rts
 
 ; La clave, la máscara y si N8GG es de este juego (g_okreg).
@@ -1126,7 +1234,7 @@ gg_pantalla:
 @nada:  clc
         rts
 @hallado:
-        jsr     idioma_off
+        jsr     gg_idioma
         jsr     prepara_clave
         lda     #0
         sta     PPUMASK
@@ -1304,13 +1412,11 @@ titulo: ldx     #<(NT + 4 * 32 + 1)
         txa
         asl
         tay
-        lda     pt_nom + 1,y
-        bne     @q
         lda     pt_nom,y
-        cmp     #' '
-        bcs     @p
-@q:     lda     #'?'
-@p:     sta     PPUDATA
+        sta     lfn_lo
+        lda     pt_nom + 1,y
+        jsr     ucs_a_fuente            ; (X no cambia)
+        sta     PPUDATA
         inx
         bne     @l
 @corto: ldx     #0
@@ -1323,7 +1429,7 @@ titulo: ldx     #<(NT + 4 * 32 + 1)
         bne     @c
 @fin:   rts
 
-; La fila del truco g_ntr: «[x] nombre            resultado».
+; La fila del truco g_ntr: «[x] nombre            resultado». Sin resultado, el nombre usa también su columna (26 en vez de 15).
 fila_truco:
         lda     g_ntr
         ldx     #1
@@ -1336,8 +1442,6 @@ fila_truco:
         lda     #']'
         sta     PPUDATA
         jsr     espacio
-        jsr     pon_nombre
-        jsr     espacio
         lda     g_res                   ; no válido: siempre; si no, el resultado del último lanzamiento de este juego
         cmp     #3
         beq     @t
@@ -1348,18 +1452,43 @@ fila_truco:
         lda     g_ntr
         jsr     res_get
         bne     @t
-@v:     ldy     #0
-        lda     #10
-        jmp     rellena
-@t:     jsr     gtxt                    ; (textos 1, 2 y 3: aplicado, no encontrado, no válido)
+@v:     lda     #0
+@t:     sta     g_rt
+        ldx     #14
+        cmp     #0
+        bne     :+
+        ldx     #25
+:       stx     g_w1
+        inx
+        stx     g_w
+        jsr     pon_nombre
+        lda     g_rt
+        beq     @r
+        jsr     espacio
+        lda     g_rt                    ; (textos 1, 2 y 3: aplicado, no encontrado, no válido)
+        jsr     gtxt
         jsr     cadm
         lda     #10
         jmp     rellena
+@r:     rts
 
-; El nombre del truco: lo que sigue a los códigos; sin él, los códigos (15 columnas, con «…» si no cabe).
+; El nombre del truco (g_w columnas, con «…» si no cabe): lo que sigue a los códigos; sin él, los códigos. En una línea no
+; válida, lo que sigue a su primer «#» (si lo tiene y hay algo detrás); si no, la línea tal cual.
 pon_nombre:
         ldx     g_nom
-        cpx     #$FF
+        lda     g_res
+        cmp     #3
+        bne     @nom
+        ldy     #$FF
+@bus:   iny
+        lda     linea,y
+        beq     @nom
+        cmp     #'#'
+        bne     @bus
+        iny
+        tya
+        tax
+@nom:   cpx     #$FF
         bne     :+
         ldx     #0
 :       jsr     salta
@@ -1386,7 +1515,7 @@ pon_nombre:
         sta     g_t2                    ; letras
         ldx     g_t
         ldy     #0
-@w:     cpy     #15
+@w:     cpy     g_w
         bcs     @fin
         cpx     g_e
         bcs     @pad
@@ -1394,19 +1523,19 @@ pon_nombre:
         cmp     #' '
         bcs     :+
         lda     #' '
-:       cpy     #14
+:       cpy     g_w1
         bne     @p
         pha
-        lda     g_t2
-        cmp     #16
+        lda     g_w
+        cmp     g_t2                    ; caben todas: sin «…»
         pla
-        bcc     @p
+        bcs     @p
         lda     #C_PUNTOS
 @p:     sta     PPUDATA
         inx
         iny
         bne     @w
-@pad:   cpy     #15
+@pad:   cpy     g_w
         bcs     @fin
         jsr     espacio
         iny
@@ -1426,14 +1555,14 @@ salta:  lda     linea,x
 ; ---------------------------------------------------------------------------------------------- aviso (A sobre el juego)
 gg_aviso:
         jsr     es_nes
-        bne     @fuera
-        jsr     idioma_off
+        bne     @no
         jsr     prepara_clave
         ini_lista MODO_CUENTA
         jsr     trabajo
         lda     g_on
-        beq     @fuera                  ; ninguno activado: nada que decir
+        beq     @no                     ; ninguno activado: nada que decir
         sta     g_num
+        jsr     gg_idioma
         lda     #<(NT + 26 * 32 + 1)
         sta     g_pa
         lda     #>(NT + 26 * 32 + 1)
@@ -1467,7 +1596,10 @@ gg_aviso:
         ldx     g_t
         dex
         bne     @w
-@fuera: rts
+@fuera: clc                             ; acarreo = 0: el aviso está en pantalla (sigue a la vista mientras carga)
+        rts
+@no:    sec
+        rts
 
 ; La plantilla de ptr (con «#» = g_num) en la fila de g_pa, tras la NMI; el resto de la fila en blanco.
 aviso_fila:
@@ -1571,38 +1703,8 @@ letras: .byte   "APZLGITYEOXUKSVN"
 ext_tab: .byte   "txtsrm"
 nes_t:  .byte   "NES"
 cero:   .byte   0
-ioff_t: .byte   0, 18, 36
 
-; Los textos de la pantalla de trucos, en los tres idiomas (no caben en el bloque de idioma del OS: 127 textos como mucho):
-; 0 título, 1 aplicado, 2 no encontrado, 3 no válido (hasta 10 letras), 4 y 5 ayuda de las filas 26 y 27 (hasta 30),
-; 6 y 7 el aviso («#» = un número), 8 sin trucos (hasta 28).
-gtab:   .word   en0, en1, en2, en3, en4, en5, en6, en7, en8
-        .word   es0, es1, es2, es3, es4, es5, es6, es7, es8
-        .word   pt0, pt1, pt2, pt3, pt4, pt5, pt6, pt7, pt8
-en0:    .byte   "Cheats: ", 0
-en1:    .byte   "applied", 0
-en2:    .byte   "not found", 0
-en3:    .byte   "invalid", 0
-en4:    .byte   "Up/Down  A: on/off", 0
-en5:    .byte   "Start: launch  B: back", 0
-en6:    .byte   "Cheats on: #", 0
-en7:    .byte   "Invalid: #", 0
-en8:    .byte   "No cheats in the file", 0
-es0:    .byte   "Trucos: ", 0
-es1:    .byte   "aplicado", 0
-es2:    .byte   "no hallado", 0
-es3:    .byte   "no v", C_a, "lido", 0
-es4:    .byte   "Arriba/abajo  A: s", C_i, "/no", 0
-es5:    .byte   "Start: lanzar  B: volver", 0
-es6:    .byte   "Trucos activos: #", 0
-es7:    .byte   "No v", C_a, "lidos: #", 0
-es8:    .byte   "El archivo no tiene trucos", 0
-pt0:    .byte   "Truques: ", 0
-pt1:    .byte   "aplicado", 0
-pt2:    .byte   "n", C_at, "o achado", 0
-pt3:    .byte   "inv", C_a, "lido", 0
-pt4:    .byte   "Cima/baixo  A: sim/n", C_at, "o", 0
-pt5:    .byte   "Start: iniciar  B: voltar", 0
-pt6:    .byte   "Truques ativos: #", 0
-pt7:    .byte   "Inv", C_a, "lidos: #", 0
-pt8:    .byte   "O arquivo n", C_at, "o tem truques", 0
+; Los textos de la pantalla de trucos (ovl_textos.py; no caben en el bloque de idioma del OS: 127 textos como mucho): el inglés; los demás los pone
+; encima gg_idioma
+gg_txt:
+        .include "gg_textos.inc"

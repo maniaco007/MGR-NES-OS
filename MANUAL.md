@@ -61,7 +61,7 @@ Num cartão vazio, marque **Instalar ou atualizar o sistema MGR NES OS** e grave
 3. Confirme. O que for substituído vai antes para um backup no PC (**Arquivo > Abrir o último backup**). Depois de gravar, o programa lê de volta e confere.
 4. Use **Remover com segurança** do Windows antes de tirar o cartão.
 
-Regras que o programa segue: ROM que já está no cartão nunca é trocada, apagada nem renomeada, e só muda de pasta quando **Organizar também os jogos que já estão no cartão** está marcado; `FAVS.DAT` e `RECENTS.DAT` só são criados quando faltam; o arquivo de trapaças de um jogo só é trocado quando você muda a lista no programa (o que foi ligado no console fica); `MAPROUT.BIN` e os núcleos do cartucho só são gravados quando faltam, com duas exceções que vão antes para o backup: a tabela `MAPROUT.BIN` de 512 bytes (a de fábrica ou a das versões 1.0.0 e 1.0.1) vira a de 1 KiB, que inclui os mappers NES 2.0 acima de 255, e o `104.RBF` gravado pelas versões anteriores é atualizado; as ROMs são copiadas em ordem alfabética; se o cartão mudar entre o plano e a gravação, nada é gravado.
+Regras que o programa segue: ROM que já está no cartão nunca é trocada, apagada nem renomeada, e só muda de pasta quando **Organizar também os jogos que já estão no cartão** está marcado; `FAVS.DAT` e `RECENTS.DAT` só são criados quando faltam; o arquivo de trapaças de um jogo só é trocado quando você muda a lista no programa (o que foi ligado no console fica); `MAPROUT.BIN` e os núcleos do cartucho só são gravados quando faltam, com duas exceções que vão antes para o backup: a tabela `MAPROUT.BIN` de 512 bytes (a de fábrica ou a das versões 1.0.0 e 1.0.1) vira a de 1 KiB, que inclui os mappers NES 2.0 acima de 255, e a tabela e os núcleos do OpenFirmware N8 gravados pelas versões anteriores do programa são atualizados; as ROMs são copiadas em ordem alfabética; se o cartão mudar entre o plano e a gravação, nada é gravado.
 
 **Base de artes prontas:** em **Gravar no cartão**, o botão **Baixar artes** (ou **Ajuda > Baixar a base de artes prontas**) baixa uma vez só um arquivo de 85 MB com 5.280 imagens já convertidas para os 9 temas. Com ele, as capas saem em segundos. A imagem que não está na base (uma capa sua, por exemplo) é convertida no PC.
 
@@ -126,15 +126,18 @@ Lista os mappers que o cartucho roda com os núcleos do cartão (`EDFC\MAPS` e `
 
 - Os saves de bateria continuam como no sistema de fábrica do cartucho.
 - O save state funciona como no sistema de fábrica: ligue em **Opções** e use as teclas configuradas durante o jogo. Em jogos cujo mapper não tem save state, a tela mostra **Sem save state**.
-- **Disk System:** funciona como no sistema de fábrica, sem BIOS externa. Em alguns cartuchos (os que mostram **CPLD 1** em Info Sistema), o jogo de FDS abre com a tela cinza ou embaralhada e trava, também no menu de fábrica. Nesse caso, escolha a sua BIOS do Disk System em **Gravar no cartão** (arquivo de 8 KB; ela é da Nintendo e não vem com o programa) e grave: ela vai para `EDFC\DISKSYS.ROM`. Com ela, o menu abre os `.fds` pelo núcleo FDS do OpenFirmware N8 (`EDFC\FDSOS.BIN` e `EDFC\MAPS\248.RBF`, gravados pelo programa): a tela fica preta uns segundos e o jogo começa. Ao apertar **RESET**, o progresso é gravado no próprio `.fds` e o cartucho volta ao menu. Abra o jogo pela lista: o START de repetir o último jogo ainda usa o núcleo de fábrica.
+- **Save state pelo OpenFirmware N8:** com **Salvar estado** em **SIM**, os jogos dos mappers 5, 30, 31, 37, 45, 46, 59, 60, 108, 114, 116, 121, 132, 136 a 139, 141, 143 a 145, 147, 153, 155 a 157, 159, 165, 172, 173, 176, 177, 187, 190, 192, 194, 195, 197, 208, 210, 215, 216, 228, 229, 238, 244, 249 e 250 (Castlevania III é o 5) e os jogos acima de 512 KB dos mappers que têm save state usam o motor do OpenFirmware N8, com as mesmas teclas. **CIMA + SELECT** abre um menu dentro do jogo (salvar, carregar, trocar o espaço, voltar ao menu). Os estados ficam em `EDFC\STATES`. Nesses jogos o **RESET** sempre volta ao menu. Os `.fds` também têm save state quando há `EDFC\DISKSYS.ROM`.
+- **Jogos acima de 512 KB, UNIF e músicas NSF/NSFe:** abrem pela lista, com **B** e **Iniciar jogo**. Os jogos grandes param por instantes para ler do cartão: é normal. A partida de um UNIF com bateria só é gravada no **RESET**: aperte antes de desligar. O Gerenciador não copia `.unf`, `.unif`, `.nsf` e `.nsfe`: ponha no cartão pelo Windows.
+- **Partidas antigas do mapper 5** (Just Breed, Uncharted Waters e outros): na 1.2.0 esses jogos usam outro núcleo, e não foi testado se ele lê a partida salva numa versão anterior. Guarde uma cópia de `EDFC\SAVE`.
+- **Disk System:** funciona como no sistema de fábrica, sem BIOS externa. Em alguns cartuchos (os que mostram **CPLD 1** em Info Sistema), o jogo de FDS abre com a tela cinza ou embaralhada e trava, também no menu de fábrica. Nesse caso, escolha a sua BIOS do Disk System em **Gravar no cartão** (arquivo de 8 KB; ela é da Nintendo e não vem com o programa) e grave: ela vai para `EDFC\DISKSYS.ROM`. Com ela, o menu abre os `.fds` pelo núcleo FDS do OpenFirmware N8 (`EDFC\FDSOS.BIN` e `EDFC\MAPS\248.RBF`, gravados pelo programa): a tela fica preta uns segundos e o jogo começa. Ao apertar **RESET**, o progresso é gravado no próprio `.fds` e o cartucho volta ao menu: aperte sempre **RESET** antes de desligar. O jogo abre do mesmo jeito pela lista, pelos **Favoritos** e pelos **Recentes**.
 
 ## 5. Voltar ao sistema original
 
 O sistema fica só no cartão, na pasta `EDFC`. **Não apague a pasta `EDFC`: os seus saves ficam dentro dela, em `EDFC\SAVE`.** Para voltar:
 
-1. Da cópia que você fez na seção 1, copie para a pasta `EDFC` do cartão só os arquivos do sistema: `OS.BIN`, os `OVL*.BIN` e os `OVE*.BIN`, substituindo os que estão lá.
+1. Da cópia que você fez na seção 1, copie para a pasta `EDFC` do cartão só os arquivos do sistema: `OS.BIN`, `MAPROUT.BIN`, os `OVL*.BIN` e os `OVE*.BIN`, substituindo os que estão lá.
 2. Não copie por cima a pasta `EDFC\SAVE`: a da cópia é mais antiga que os saves que estão no cartão.
-3. `FDSOS.BIN`, `OVLFDS.BIN` e `MAPS\248.RBF` podem ficar: o sistema original não usa esses arquivos.
+3. Os `FDS*.BIN`, `OVLFDS.BIN` e os núcleos novos em `MAPS` podem ficar: o sistema original não usa esses arquivos.
 
 Para desfazer só a última gravação, use os arquivos do backup do programa (**Arquivo > Abrir o último backup**).
 
@@ -151,8 +154,11 @@ As capas, as fichas e as trapaças que ficam em `EDFC` não atrapalham o sistema
 | Jogo sumiu dos Favoritos ou Recentes | ele mudou de pasta ao organizar: favorite de novo |
 | Jogo de FDS com tela cinza ou embaralhada, travado | ponha a sua BIOS do FDS em `EDFC\DISKSYS.ROM` (seção 4) |
 | Falta `EDFC/OVL*.BIN` na tela | grave o cartão com **Instalar ou atualizar o sistema** marcado |
+| Erro A5 ao abrir um jogo grande, UNIF ou NSF | falta o `EDFC\FDSOS.BIN`: grave o cartão com **Instalar ou atualizar o sistema** marcado |
 | Windows avisa "editor desconhecido" | o `.exe` não é assinado; confira o SHA-256 da release |
 
 ---
+
+**Créditos:** Os núcleos dos mappers extras, os jogos acima de 512 KB, UNIF, NSF/NSFe, o save state nesses núcleos e o FDS em cartuchos com CPLD 1 vêm do [OpenFirmware N8](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion), de **Luis Carlos Aycardi Salgado** ([LuiskAycardi](https://github.com/LuiskAycardi)), licença GPL-3.0-or-later. Detalhes em [LICENCA.md](LICENCA.md).
 
 Um projeto [Maniaco Game Room](https://www.maniacogameroom.com.br/).

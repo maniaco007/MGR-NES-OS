@@ -20,7 +20,9 @@ Um projeto [Maniaco Game Room](https://www.maniacogameroom.com.br/).
 - **Favoritos** e **Recentes** (32 de cada), fixos no topo da lista.
 - **9 temas** de cor, escolhidos em Opções.
 - **Português ou inglês**, escolhido no Menu Principal.
-- **Save state** e **Famicom Disk System** como no sistema de fábrica (o FDS não pede BIOS externa).
+- **Save state** como no sistema de fábrica e também em jogos que ele não atende, como **Castlevania III** (mapper 5), em 48 mappers a mais.
+- **Jogos acima de 512 KB**, arquivos **UNIF** (`.unf`, `.unif`) e músicas **NSF/NSFe**.
+- **Famicom Disk System** como no sistema de fábrica (não pede BIOS externa).
 - **FDS em cartuchos com CPLD 1** (veja Info Sistema), onde o FDS de fábrica trava com a tela cinza: com a sua BIOS do FDS em `EDFC\DISKSYS.ROM`, o menu abre os `.fds` pelo núcleo FDS do [OpenFirmware N8](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion), de LuiskAycardi.
 - **Capas: SIM / NÃO** nas Opções: com NÃO, a lista usa a linha inteira e não procura capas.
 - Pastas com mais de 254 jogos abrem como uma lista contínua.
@@ -81,7 +83,10 @@ O resto é igual nos dois: mesmo programa, mesmo sistema, mesmas opções. Com C
 
 ## Limites conhecidos
 
-- Versão **1.1.0**, a quinta publicada.
+- Versão **1.2.0**, a sexta publicada.
+- Jogos acima de 512 KB param por instantes para ler do cartão. Os dos mappers 163 e 227 não abrem.
+- UNIF e NSF/NSFe só foram testados em simulação. O Gerenciador não copia esses arquivos: ponha no cartão pelo Windows.
+- Os jogos de mapper 5 passaram para um núcleo aberto, que não tem as trapaças de fábrica.
 - Com a **base de artes prontas** (botão **Baixar artes**, 85 MB, uma vez só), as capas dos 9 temas saem em segundos. Só a imagem que não está na base é convertida no PC.
 - Trapaças só para jogos de NES (Game Genie, até 15 por jogo na lista, 5 ligadas ao mesmo tempo).
 - O aplicativo ainda não tem editor de temas.
@@ -91,9 +96,9 @@ O resto é igual nos dois: mesmo programa, mesmo sistema, mesmas opções. Com C
 
 **[OpenFirmware N8](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion)**, de **Luis Carlos Aycardi Salgado** ([LuiskAycardi](https://github.com/LuiskAycardi)): firmware livre para o EverDrive N8, sob a **GPL-3.0-or-later**. Vêm dele, no MGR NES OS:
 
-- os núcleos dos mappers extras (`100`, `101`, `102`, `104` e `105.RBF`) e as rotas deles no `MAPROUT.BIN`;
+- os núcleos dos mappers extras e dos jogos grandes (`100` a `109`, `111` a `117`, `119`, `121`, `122`, `124` e `218.RBF`) e as rotas deles no `MAPROUT.BIN` e no `FDSROUT.BIN`;
 - o núcleo do Disk System para cartuchos com CPLD 1 (`248.RBF`);
-- o `FDSOS.BIN`, uma versão modificada do OS dele. A fonte está em [codigo-fonte-fdsos](codigo-fonte-fdsos/).
+- o `FDSOS.BIN` e os arquivos `FDSOSX`, `FDSLANG` e `FDSNSF.BIN`, uma versão modificada do OS dele. A fonte está em [codigo-fonte-fdsos](codigo-fonte-fdsos/).
 
 Esses arquivos seguem a GPL, não a licença do MGR NES OS. Versões e código-fonte de cada um: [LICENCA.md](LICENCA.md#componentes-do-openfirmware-n8-gpl-30-or-later).
 

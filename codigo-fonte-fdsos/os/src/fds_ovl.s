@@ -28,7 +28,9 @@
         .setcpu "6502"
         .include "os.inc"
 
+        .import ss_pedidos              ; MGR NES OS (cadena.s)
         .import tipo_arranque, pt_err, fds_caras, fds_desp, r_ini, l_ent, abrir_edfc
+        .import ovl_entrada0
         .import dir_buscar, arch_abrir, arch_leer, arch_avanzar, arch_reabrir, arch_ini, arch_lba, sector
         .import fat_error, leer_sector, ent_clus, sd_escribir_sector, sd_error, arch_tam
         .import tramo_ini, tramo_sig, tr_lba, tr_n, tr_fin, fat_desp, sd_multi_ini, sd_parar, sd_base
@@ -115,8 +117,13 @@ fds_cargar:
 @p2:    lda     parche+256,y
         sta     (o_p),y
         iny
-        cpy     #<(PARCHE_TAM - 256)
         bne     @p2
+        inc     o_p+1
+@p3:    lda     parche+512,y
+        sta     (o_p),y
+        iny
+        cpy     #<(PARCHE_TAM - 512)
+        bne     @p3
         lda     #<$DFFF
         sta     o_pos
         lda     #>$DFFF
@@ -304,7 +311,19 @@ fds_cargar:
         sta     MARCA,x
         dex
         bpl     @m
-        clc
+        ; con «Save states» en Sí, su overlay encima de este (como gg.s: gg_lanzar); vuelve a lanzar.s. Un fallo no impide lanzar
+        jsr     ss_pedidos              ; (cadena.s)
+        beq     @no
+        ldx     #4                      ; desde el búfer del banco 8: el overlay que se carga pisa este
+:       lda     @vuelve,x
+        sta     BUF,x
+        dex
+        bpl     :-
+        lda     #OVL_EEP                ; (ss.s va en la ranura de la EEPROM: ss_preparar es su entrada 0)
+        jmp     BUF
+@vuelve:
+        jsr     ovl_entrada0
+@no:    clc
         rts
 
 ; ------------------------------------------------------------------------------------------------ guardar
@@ -1146,4 +1165,4 @@ OPS_N = * - ops
 ; El bloque del parche (os/src/fds_parche.s, corre en $5000): se copia tal cual a 0x7D000.
 parche:     .incbin "fds_parche.bin"
 PARCHE_TAM = * - parche
-        .assert PARCHE_TAM > 256 && PARCHE_TAM < 512, error, "el bloque del parche debe medir entre 257 y 511 bytes"
+        .assert PARCHE_TAM > 512 && PARCHE_TAM < 768, error, "el bloque del parche debe medir entre 513 y 767 bytes"

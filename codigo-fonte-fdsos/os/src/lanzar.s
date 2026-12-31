@@ -11,7 +11,7 @@
 ;   3. EDFC/MAPS/NNN.RBF: tiene que estar contiguo, porque se pasa al FPGA con una sola lectura múltiple;
 ;   4. configurar el FPGA desde la RAM (ram_config): mientras se configura no hay nada en $8000-$FFFF;
 ;   5. copiar la PRG por la ventana $4800 (reg 128) y la CHR por la PPU (reg 130);
-;   6. regs 132 (PRG), 133 (CHR), 134 (byte 6 de la cabecera), 141 (byte 8 NES 2.0: mapper alto y submapper), 136 (reset corto), 137 (volumen), marca de partida pendiente (con
+;   6. regs 132 (PRG), 133 (CHR), 134 (byte 6 de la cabecera), 141 (byte 8 NES 2.0: mapper alto y submapper), 136 (reset: opc_rst), 137 (volumen), marca de partida pendiente (con
 ;      pila), marca en_juego y, desde la RAM, reg 131 = mapper y salto al vector de reset del juego.
 ;      (con .nes, antes de esos registros: trucos Game Genie de EDFC/GG/<nombre>.txt sobre la PRG copiada, gg.s)
 ; Volumen del sonido de expansión (reg 137): el paso del chip del mapper (vol_reg: FDS, VRC6, VRC7, 5B, N163, MMC5); un mapper
@@ -22,21 +22,27 @@
         .include "os.inc"
 
         .export l_sin_partida, r_ini, l_ent
-        .export lanzar, l_error, l_rbf, nombre_rbf, leer_cabecera, l_prg16, l_chr8, l_cfg, abrir_edfc
-        .exportzp l_mapper, l_n20
+        .export bloque, tramo_chr, prg_rest, chr_rest, saltar, banco_prg, banco_chr, l_prg16, l_chr8, l_prg_hi, l_grande
+        .export l_trainer
+        .export u_es, u_pd, u_ps, u_cd, u_cs, tz
+        .exportzp lz_dst := dst, lz_bloques := bloques
+        .import mj_inicial, mj_validar, unif_leer
+        .export lanzar, l_error, l_rbf, nombre_rbf, leer_cabecera, l_prg16, l_chr8, l_cram, l_cfg, abrir_edfc, buscar_edfc, n_edfc
+        .exportzp l_mapper, l_n20, l_vista
         .import dir_abrir_raiz, dir_abrir, dir_buscar
         .import fds_reconocer, banco_marca, dir_lba, dir_idx
-        .import arch_abrir, arch_leer, arch_avanzar, arch_contiguo, cad_tamano, arch_reabrir
-        .import cad_modo, cad_clus, cfg_devolver
+        .import arch_abrir, arch_leer, arch_avanzar, arch_contiguo, arch_reabrir
+        .import cad_modo, cad_clus, cad_tam, cfg_devolver, cad_nes, nombre_cadena
         .export lanzar_cadena
         .import nsf_es, nsf_prep, nsf_carga
         .importzp l_nsf, nsf_volv
-        .import arch_lba, arch_tam, arch_ini, fat_error, sector
+        .import arch_lba, arch_tam, arch_ini, fat_error, sector, cad_tamano
         .import tramo_ini, tramo_sig, tr_lba, tr_n, tr_fin, fat_desp
         .importzp E_FIN, E_DATOS
         .import sd_multi_ini, sd_parar, sd_base
-        .import en_juego, vol_reg
+        .import nada, en_juego, vol_reg, opc_rst
         .import partida_nombre, partida_preparar, partida_marcar, partida_pendiente, pt_sect_nueva, pt_eep_tam
+        .import tam_partida
         .import eep_cargar, eep_aviso, fds_carga, fds_pend, fds_bios, gg_aplicar
         .importzp sd_lba, nombre
         .import __RAMCOD_LOAD__, __RAMCOD_RUN__, __RAMCOD_SIZE__
@@ -63,6 +69,7 @@ cfg_n:      .res 2              ; bloques del RBF que faltan
 cfg_reg2:   .res 1              ; reg 2 durante la carga: tarjeta seleccionada y ráfaga
 l_mapper:   .res 1
 l_n20:      .res 1              ; NES 2.0: byte 8 de la cabecera (mapper alto y submapper); iNES, FDS: 0
+l_vista:    .res 1              ; PPUMASK mientras carga: 0, o el aviso de los trucos a la vista (principal.s: lanzar_vista)
 
         .segment "BSS"
 l_error:    .res 1
@@ -70,8 +77,12 @@ l_sin_partida: .res 1           ; 1 = sin partida (modo banco con !ram=XX): ni s
 l_rbf:      .res 1
 l_prg16:    .res 1
 l_chr8:     .res 1
+l_cram:     .res 1              ; reg 133 con CHR-RAM: $80 | máscara de bancos de 8 KiB (NES 2.0, byte 11); $FF = sin declarar (como el v13)
 l_cfg:      .res 1
 l_trainer:  .res 1
+l_grande:   .res 1              ; ROM grande: el RBF del multijuego (mj_ovl.s): 112 (mapper 228), 111 (268), 117 (MMC5 con más
+                                ; de 512 KiB de PRG o de CHR, con la caché de bancos), 113 (63), 114 (45), 115 (176), 116 (162), 118 (256), 119 (90) o 121 (varios); si no, 0
+l_prg_hi:   .res 1              ; NES 2.0: bits 11-8 del número de bancos de 16 KiB de PRG (byte 9, nibble bajo; solo multijuego)
 l_fds:      .res 1              ; 1 = se lanza un disco FDS (fds_ovl.s)
 l_ent:      .res 5              ; sector e índice de la entrada de la ROM en su carpeta
 r_ini:      .res 4              ; primer clúster de la ROM
@@ -82,6 +93,18 @@ banco_prg:  .res 1
 banco_chr:  .res 1
 saltar:     .res 2              ; bytes del principio que no se copian (cabecera y «trainer»)
 nombre_rbf: .res 11
+
+        .segment "ESTADO"
+; UNIF (unif.s, desde leer_cabecera): u_es = 1 si la ROM es UNIF; dónde empiezan los datos de la PRG y de la CHR en el
+; archivo (sector y byte dentro de él). La copia la hace mj_ovl.s.
+u_es:       .res 1
+u_pd:       .res 2
+u_ps:       .res 2
+u_cd:       .res 2
+u_cs:       .res 2
+; Los tres trozos de cada bloque de 512 bytes (bloque; 0 = 256): 16, 256 y 240 (la cabecera de un .nes mide 16 bytes).
+; mj_copiar (mj_ovl.s) los cambia mientras copia, según dónde empiezan los datos (UNIF), y los deja otra vez así.
+tz:         .byte 16, 0, 240
 
         .segment "CODE"
 
@@ -94,22 +117,51 @@ nombre_rbf: .res 11
 .endmacro
 
 ; X = registro del FPGA, A = valor.
+; A = número de bancos (1-255) -> A = máscara de dirección: la potencia de 2 siguiente menos 1. Con tamaños que no son potencia
+; de 2 (Mario Adventure: 160 KiB de CHR = 20 bancos) la máscara tamaño - 1 (%10011) plegaría los bancos 4-7 sobre los 0-3;
+; así queda %11111 y el juego, que solo pide bancos que existen, los ve todos. No toca X. Usa y0.
+mascara:
+        sec
+        sbc     #1
+        sta     y0
+        lsr
+        ora     y0
+        sta     y0
+        lsr
+        lsr
+        ora     y0
+        sta     y0
+        lsr
+        lsr
+        lsr
+        lsr
+        ora     y0
+        rts
+
 fpga_reg:
         stx     REG_SEL
         sta     REG_DAT
         rts
 
 falla:  sta     l_error
+        lda     #0                      ; (con el aviso de los trucos a la vista, la pantalla se apaga)
+        sta     l_vista
+        sta     PPUMASK
         sec
         rts
 falla_sd:
         lda     #L_SD
         bne     falla
 
-; MGR NES OS (modo cadena, cadena.s): lanza el .fds de cad_clus. El menu MGR solo da el clúster: sin entrada de
-; directorio, l_ent = $FF (fds_ovl.s no la comprueba al volver) y el tamaño sale de la cadena (cad_tamano).
+; MGR NES OS (modo cadena, cadena.s): lanza el archivo de cad_clus, de cad_tam bytes. La partida con pila de un .nes la carga y
+; la guarda el menu MGR (l_sin_partida); la de un UNIF, este OS (abajo, @mapper). Sin entrada de directorio: l_ent = $FF
+; (fds_ovl.s no la comprueba al volver).
 lanzar_cadena:
+        jsr     nombre_cadena           ; el nombre, del registro del menu MGR
+        lda     #1
+        sta     l_sin_partida
         lda     #$FF
+        sta     l_cram                  ; (como en lanzar)
         ldx     #4
 @e:     sta     l_ent,x
         dex
@@ -118,9 +170,11 @@ lanzar_cadena:
         sta     l_error
         sta     fat_error
         sta     l_fds
+        sta     l_nsf
         copia4  arch_ini, cad_clus
-        jsr     cad_tamano
-        bcs     falla_sd
+        copia4  arch_tam, cad_tam
+        jsr     cad_tamano              ; (un error de lectura sale también en arch_leer)
+        jsr     arch_reabrir
         jmp     lanzar_abierto
 
 lanzar:
@@ -128,6 +182,8 @@ lanzar:
         lda     dir_idx
         sta     l_ent+4
         jsr     partida_nombre          ; con dir_ent y el nombre largo de la ROM, antes de leer nada más
+        lda     #$FF                    ; CHR-RAM sin tamaño declarado (leer_cabecera lo pone con NES 2.0)
+        sta     l_cram
         lda     #0
         sta     l_error
         sta     fat_error
@@ -168,7 +224,13 @@ lanzar_abierto:
         bne     @pend
 @mapper:
         ; ---- 1b. partidas
-        jsr     tam_partida             ; con la cabecera aún en `sector`
+        lda     u_es                    ; MGR NES OS: el menu MGR no sabe si un UNIF lleva pila: su partida es cosa de este OS
+        beq     :+
+        lda     #0
+        sta     l_sin_partida
+:       jsr     tam_partida             ; con la cabecera aún en `sector` (eeprom.s, overlay)
+        bcc     @pend
+        jmp     falla
 @pend:  jsr     partida_pendiente       ; la del juego anterior, si quedó sin guardar
         bcs     @no_pend
         jsr     fds_pend                ; y el disco FDS anterior (el juego nuevo pisa la SRAM PRG)
@@ -189,7 +251,9 @@ lanzar_abierto:
 :       lda     pt_eep_tam              ; EEPROM: la partida vive en la FPGA, el aviso de apagar con RESET
         ora     pt_eep_tam+1
         beq     @sin_pila
-        jsr     banco_marca
+        lda     #0                      ; (escribe en la PPU: sin el aviso de los trucos)
+        sta     l_vista
+        sta     PPUMASK
         jsr     eep_aviso
 @sin_pila:
         ; ---- 2. EDFC/MAPROUT.BIN
@@ -236,17 +300,22 @@ lanzar_abierto:
         bcs     @p2
         lda     sector,x                ; (acarreo = 0: salta siempre)
         bcc     @t
-@p2:    lda     sector+256,x
-@t:     sta     l_rbf
+@p2:    cpx     #$FE                    ; 766: la ROM de la prueba F0 del multijuego (vuelta suave) va al 112.RBF,
+        bne     @s256                   ; que no está en MAPROUT
+        lda     #112
+        bne     @t
+@s256:  lda     sector+256,x
+@t:     ldx     l_grande                ; multijuego: los RBF del 111 al 121 (no están en MAPROUT)
+        beq     :+
+        txa
+:       sta     l_rbf
         cmp     #$FF
-        bne     @nsf107
+        bne     @nsf
 @sinmap:
         lda     #L_SINMAPPER
         jmp     falla
-@nsf107:
-        lda     l_nsf                   ; NSF: siempre el 107.RBF (mapper 31 + chips + la RAM del reproductor)
-        beq     @cad
-        lda     #107
+@nsf:   lda     l_nsf                   ; NSF: el RBF que eligió nsf_prep (107; 108 con el VRC7; 109 con el FDS: mapper 31 + chips +
+        beq     @cad                    ; la RAM del reproductor)
         sta     l_rbf
 @cad:   lda     cad_modo                ; MGR NES OS: el FDS con el núcleo abierto, que no pisa el 254.RBF de fábrica
         beq     @rbf
@@ -261,7 +330,10 @@ lanzar_abierto:
         dex
         bpl     @nom
         lda     l_rbf
-        ldx     #'0'
+        cmp     #118                    ; MGR NES OS: el 118.RBF de la tarjeta es el de fábrica; el nuestro, 218.RBF
+        bne     :+
+        lda     #218
+:       ldx     #'0'
 @cien:  cmp     #100
         bcc     @c2
         sbc     #100
@@ -336,7 +408,9 @@ lanzar_abierto:
         jsr     sd_multi_ini
         bcc     :+
         jmp     falla_sd
-:       jsr     ram_config              ; aquí cambia el FPGA; al volver, el RBF nuevo está en modo OS
+:       lda     #0                      ; mientras se configura, la PPU no tiene CHR: pantalla apagada
+        sta     PPUMASK
+        jsr     ram_config              ; aquí cambia el FPGA; al volver, el RBF nuevo está en modo OS
         pha
         jsr     sd_parar
         pla
@@ -358,7 +432,14 @@ lanzar_abierto:
         bcc     :+
         jmp     falla                   ; A = L_*
 :       jmp     @copiado
-@ines:  copia4  arch_ini, r_ini
+@ines:  lda     l_grande
+        ora     u_es
+        beq     @ines1
+        jsr     mj_inicial              ; multijuego: la CHR y el trozo 0 de la PRG; UNIF: la PRG y la CHR (mj_ovl.s)
+        bcc     :+
+        jmp     falla
+:       jmp     @copiado
+@ines1: copia4  arch_ini, r_ini
         lda     #0
         sta     prg_rest
         sta     prg_rest+1
@@ -394,8 +475,19 @@ lanzar_abierto:
         jsr     fpga_reg
         lda     #1                      ; CHR: $0000-$0FFF = banco 0 y $1000-$1FFF = banco 1
         sta     banco_chr
-        jsr     tramo_chr
-        jsr     tramo_ini
+        lda     l_vista                 ; con el aviso de los trucos: otra vez a la vista mientras se copia la PRG (la fuente
+        beq     @chr0                   ; sigue en los bancos 0-2 de la CHR); la PPU se prepara al llegar la CHR (trozo)
+        ldx     #REG_CHR
+        lda     #0
+        jsr     fpga_reg
+        bit     PPUSTATUS
+:       bit     PPUSTATUS
+        bpl     :-
+        lda     l_vista
+        sta     PPUMASK
+        bne     @chr1
+@chr0:  jsr     tramo_chr
+@chr1:  jsr     tramo_ini
 @tramo: jsr     tramo_sig
         bcc     :+
         jmp     falla_sd
@@ -458,21 +550,31 @@ lanzar_abierto:
 @copiado:
         lda     l_fds                   ; trucos Game Genie (EDFC/GG/<nombre>.txt) sobre la PRG ya copiada; un fallo no impide lanzar
         ora     l_nsf                   ; (ni FDS ni NSF)
-        bne     :+
-        jsr     gg_aplicar
-:       ldx     #REG_PRG_TAM
+        bne     @sin_gg
+        lda     l_sin_partida
+        bne     @gg
+        lda     pt_eep_tam
+        ora     pt_eep_tam+1
+        beq     @gg
+        jsr     eep_cargar              ; EEPROM: la partida del banco 8 a la memoria de la FPGA. Antes de los save states, que
+        bcc     @gg                     ; dejan su overlay en el banco 8 para todo el juego (este lo pisaría)
+        jmp     falla                   ; A = L_EEPROM
+@gg:    jsr     gg_aplicar
+@sin_gg:
+        lda     #0                      ; el juego empieza con la pantalla apagada
+        sta     PPUMASK
+        sta     l_vista
+        ldx     #REG_PRG_TAM
         lda     l_prg16
-        sec
-        sbc     #1
+        jsr     mascara
         jsr     fpga_reg
         ldx     #REG_CHR_TAM
         lda     l_chr8
         bne     @rom_chr
-        lda     #$FF                    ; CHR-RAM: bit 7 y máscara abierta, como el v13
+        lda     l_cram                  ; CHR-RAM: bit 7 y la máscara ($FF = abierta, como el v13; NES 2.0: 16 KiB = $81)
         bne     @chr
 @rom_chr:
-        sec
-        sbc     #1
+        jsr     mascara
 @chr:   jsr     fpga_reg
         ldx     #REG_MAP_CFG
         lda     l_cfg
@@ -480,9 +582,13 @@ lanzar_abierto:
         ldx     #REG_MAPPER_HI          ; siempre (también 0): que no quede el del juego anterior. Lo recoge el reg 131
         lda     l_n20
         jsr     fpga_reg
-        ldx     #REG_CART_CFG
-        lda     #0                      ; reset corto: el reset vuelve al OS
-        jsr     fpga_reg
+        ldx     #REG_CART_CFG               ; bit 0: 0 = cualquier RESET vuelve al OS; 1 = un RESET corto reinicia el juego y se
+        lda     opc_rst                     ; (bit 0) vuelve con RESET mantenido 3 s o tres seguidos (opción; con NSF, siempre 0: su
+        and     #1                          ; pantalla dice «RESET: al menú»)
+        ldy     l_nsf
+        beq     :+
+        lda     #0
+:       jsr     fpga_reg
         lda     l_nsf                   ; NSF: el volumen que eligió nsf_prep
         beq     @vmap
         lda     nsf_volv
@@ -506,17 +612,17 @@ lanzar_abierto:
         bne     @salto
         jsr     con_pila
         beq     @salto
-        lda     pt_eep_tam
-        ora     pt_eep_tam+1
-        beq     @marca
-        jsr     banco_marca             ; EEPROM: la partida del banco 8 a la memoria de la FPGA
-        jsr     eep_cargar
-        bcc     @marca
-        jmp     falla                   ; A = L_EEPROM
-@marca: jsr     partida_marcar          ; al volver (o al encender, si la RAM tiene pila) se guarda
-@salto: jsr     cfg_devolver            ; MGR NES OS (cadena.s)
+        jsr     partida_marcar          ; al volver (o al encender, si la RAM tiene pila) se guarda
+@salto: lda     l_fds                   ; MGR NES OS (cadena.s)
+        bne     :+
+        inc     cad_nes
+:       jsr     cfg_devolver
         lda     #1
         sta     en_juego
+        lda     #<nada                  ; (1.3.0.64) si el cartucho vuelve al OS en una parada, una NMI del juego que entre antes
+        sta     $FFFA                   ; de apagarla no hace nada: la del OS escribe en la RAM, que es la del juego
+        lda     #>nada
+        sta     $FFFB
         jmp     ram_lanzar
 
 ; Tamaño de una partida nueva, en sectores (pt_sect_nueva), según la cabecera que hay en `sector`: la PRG-NVRAM de
@@ -529,100 +635,32 @@ con_pila:
         ora     pt_eep_tam+1
         rts
 
-; EEPROM serie del Bandai (eeprom.s): 159 = 24C01 (128 bytes), 16 con pila = 24C02 (256), 157 (Datach) = 24C02 de la
-; base (256) y, con pila, la 24C01 del cartucho detrás (384). La partida es un sector. Sin EEPROM, pt_eep_tam = 0.
-tam_partida:
-        lda     #0
-        sta     pt_eep_tam
-        sta     pt_eep_tam+1
-        lda     l_n20                   ; los mappers 256 en adelante (NES 2.0) no son los de 8 bits con el mismo nombre
-        and     #$0F
-        bne     @tam
-        lda     l_mapper
-        cmp     #159
-        bne     @n16
-        lda     #$80
-        sta     pt_eep_tam
-        bne     @eep
-@n16:   cmp     #16
-        bne     @n157
-        lda     l_cfg
-        and     #$02
-        beq     @tam
-@e256:  inc     pt_eep_tam+1
-@eep:   lda     #1
-        sta     pt_sect_nueva
+lc_unif:jsr     unif_leer               ; sin «NES»: ¿UNIF o un volcado sin cabecera? (unif.s mira el archivo y deja en `sector`
+        bcc     lc_cab0                 ; la cabecera iNES; si no, A = L_NOINES y `sector` como estaba)
         rts
-@n157:  cmp     #157
-        bne     @tam
-        lda     l_cfg
-        and     #$02
-        beq     @e256
-        lda     #$80
-        sta     pt_eep_tam
-        bne     @e256
-@tam:   lda     #16
-        sta     pt_sect_nueva
-        lda     sector+7
-        and     #$0C
-        cmp     #$08
-        bne     @ines
-        lda     sector+10
-        lsr
-        lsr
-        lsr
-        lsr
-        beq     @ines
-        sec
-        sbc     #7                      ; 64 << 7 = 8 KiB
-        bcc     @ya
-        cmp     #3
-        bcc     :+
-        lda     #3                      ; 64 KiB como mucho
-:       tax
-        lda     #16
-@d:     cpx     #0
-        beq     @fin
-        asl
-        dex
-        jmp     @d
-@ines:  lda     l_n20
-        and     #$0F
-        bne     @ya
-        lda     l_mapper
-        cmp     #5
-        bne     @ya
-        lda     #64
-@fin:   sta     pt_sect_nueva
-@ya:    rts
-
-; Cabecera iNES / NES 2.0 que hay en `sector`: l_prg16, l_chr8, l_cfg (byte 6 & $1B), l_trainer, l_mapper (bits 7-0) y
-; l_n20 (byte 8 de NES 2.0).
-; Acarreo = 1 si no se puede lanzar (A = L_NOINES, L_TAM o L_SINMAPPER). La usa también el menú (información).
 leer_cabecera:
         lda     #0
         sta     l_n20
+        sta     l_grande
+        sta     l_prg_hi
+        sta     u_es
         ldx     #3
 @firma: lda     sector,x
         cmp     firma_ines,x
-        beq     @ok
-        lda     #L_NOINES
-        sec
-        rts
-@ok:    dex
+        bne     lc_unif
+        dex
         bpl     @firma
+lc_cab0:
         lda     sector+4
         sta     l_prg16
-        beq     @tam
         cmp     #33
-        bcs     @tam
-        lda     sector+5
+        bcc     :+
+        inc     l_grande                ; más de 512 KiB: solo vale para el multijuego (abajo)
+:       lda     sector+5
         sta     l_chr8
         cmp     #65
         bcc     @cab
-@tam:   lda     #L_TAM
-        sec
-        rts
+        inc     l_grande                ; CHR de más de 512 KiB: solo el MMC5 con la caché (abajo)
 @cab:   lda     sector+6
         and     #$1B
         sta     l_cfg
@@ -637,7 +675,7 @@ leer_cabecera:
         sta     l_mapper
         ; Byte 7 (nibble alto del mapper), según el formato de la cabecera (regla de nesdev.org):
         ;   bits 3-2 = 10: NES 2.0. Vale siempre, aunque los bytes 12-15 tengan datos (región, mando...). Los
-        ;     bits de tamaño (byte 9) tienen que ser 0 (no hay sitio para más). El byte 8 (mapper 11-8 y submapper)
+        ;     bits de tamaño (byte 9) tienen que ser 0, salvo la PRG de las ROM grandes y 2 MiB justos de CHR. El byte 8 (mapper 11-8 y submapper)
         ;     se guarda entero en l_n20: sin RBF para ese mapper, lanzar() da L_SINMAPPER.
         ;   bits 3-2 = 00 y bytes 12-15 a cero: iNES. Vale.
         ;   lo demás: cabecera antigua con basura en 7-15 («DiskDude!»): solo el nibble bajo.
@@ -645,13 +683,32 @@ leer_cabecera:
         and     #$0C
         cmp     #$08
         bne     @ines
-        lda     sector+9
+        lda     sector+9            ; tamaños de más de 8 bits: solo la PRG (hasta 4095 bancos), y solo para el multijuego
         beq     @n20
-        lda     #L_TAM
-        sec
-        rts
+        cmp     #$10
+        bcc     @phi
+        bne     @tam2
+        ldx     l_chr8                  ; $10 con CHR «0»: 256 bancos, 2 MiB de CHR (en iNES es 255: mj_validar)
+        bne     @tam2
+        dec     l_chr8
+        bne     @phi2                   ; (siempre)
+@phi:   sta     l_prg_hi
+@phi2:  inc     l_grande
 @n20:   lda     sector+8
         sta     l_n20
+        and     #$0F                    ; un multijuego de los mappers 256 en adelante (COOLBOY 268: hasta 256 KiB de CHR-RAM
+        beq     @cram                   ; aunque la cabecera diga 8 KiB): CHR-RAM sin máscara ($FF), como antes de la v1.3.0
+        lda     l_grande
+        bne     @alto
+@cram:  ldx     sector+11               ; CHR-RAM de 64 << n bytes: máscara de bancos de 8 KiB = 2^(n-7) - 1 (n <= 7: 0;
+        lda     #0                      ; el nibble alto, CHR-NVRAM, casi nunca está)
+:       cpx     #8
+        bcc     @cr
+        rol                             ; (C = 1 tras el CPX)
+        dex
+        bne     :-
+@cr:    ora     #$80
+        sta     l_cram
         jmp     @alto
 @ines:  cmp     #0
         bne     @ya
@@ -664,24 +721,43 @@ leer_cabecera:
         and     #$F0
         ora     l_mapper
         sta     l_mapper
-@ya:    clc
+        cmp     #255                    ; el 255 es un multijuego de 1 MiB: con 128 KiB de PRG es el 156 con la cabecera mal
+        bne     @ya                     ; («Buzz & Waldog»)
+        ldx     l_prg16
+        cpx     #8
+        bne     @ya
+        lda     #156
+        sta     l_mapper
+@ya:    lda     l_prg16
+        ora     l_prg_hi
+        beq     @tam2
+        lda     l_grande                ; ROM grande: qué RBF la juega lo decide mj_validar (overlay, cb_ovl.s)
+        beq     @vale
+        jmp     mj_validar
+@vale:  clc
+        rts
+@tam2:  lda     #L_TAM
+        sec
         rts
 
 ; Abre EDFC desde la raíz. Acarreo = 1 si no está.
 abrir_edfc:
+        jsr     buscar_edfc
+        bcs     @no
+        jsr     dir_abrir
+        clc
+@no:    rts
+; La entrada de EDFC en la raíz (dir_ent). Acarreo = 1 si no está.
+buscar_edfc:
         jsr     dir_abrir_raiz
         lda     #<n_edfc
         sta     nombre
         lda     #>n_edfc
         sta     nombre+1
-        jsr     dir_buscar
-        bcs     @no
-        jsr     dir_abrir
-        clc
-@no:    rts
+        jmp     dir_buscar
 
 ; Un bloque de 512 bytes de la lectura múltiple en curso (ráfaga: cada lectura de $4401 saca un byte). Se reparte
-; en tres trozos: 16, 256 y 240 bytes. La cabecera iNES mide 16 bytes (y el «trainer», 512), así que los cambios de
+; en tres trozos: tz (16, 256 y 240 bytes con un .nes; con UNIF, partido donde empiezan los datos: mj_ovl.s). La cabecera iNES mide 16 bytes (y el «trainer», 512), así que los cambios de
 ; banco de la PRG, el paso de PRG a CHR y los tramos de 8 KiB de CHR caen siempre en la posición 16 de un bloque:
 ; cada trozo va entero a un solo destino. Acarreo = 1 si no llega el testigo del bloque.
 bloque: ldx     #0
@@ -695,18 +771,19 @@ bloque: ldx     #0
         bne     @t
         sec
         rts
-@datos: lda     #16
+@datos: lda     tz
         jsr     trozo
-        lda     #0                      ; 256
+        lda     tz+1
         jsr     trozo
-        lda     #240
+        lda     tz+2
         jsr     trozo
         lda     REG_DAT                 ; CRC (no se comprueba)
         lda     REG_DAT
         clc
         rts
 
-; Un trozo de A bytes (0 = 256; siempre múltiplo de 4) al destino que toque: se salta, a la PRG o a la CHR.
+; Un trozo de A bytes (0 = 256) al destino que toque: se salta, a la PRG o a la CHR. Los bytes que no llegan a
+; un múltiplo de 4 se copian primero de uno en uno (UNIF).
 trozo:  sta     n_lo
         cmp     #1                      ; n_hi = 1 si son 256
         lda     #0
@@ -729,7 +806,16 @@ trozo:  sta     n_lo
         ora     chr_rest+1
         ora     chr_rest+2
         beq     @nada
-        jmp     @chr
+        lda     l_vista                 ; el primer trozo de CHR con la pantalla encendida: se apaga y se prepara la PPU
+        beq     @chr_j
+        lda     #0
+        sta     l_vista
+        sta     PPUMASK
+        jsr     tramo_chr
+        lda     #0                      ; deja seleccionado otra vez el dato SPI
+        sta     REG_SEL
+        ldy     y0
+@chr_j: jmp     @chr
 @nada:  lda     REG_DAT                 ; lo que sobra al final del archivo
         iny
         bne     @nada
@@ -753,6 +839,17 @@ trozo:  sta     n_lo
         lda     dst+1
         sbc     #0
         sta     dsta+1
+        lda     n_lo
+        and     #3
+        beq     @p
+        tax
+@p1:    lda     REG_DAT
+        sta     (dsta),y
+        iny
+        dex
+        bne     @p1
+        tya
+        beq     @p_fin                  ; (menos de 4)
 @p:     lda     REG_DAT
         sta     (dsta),y
         iny
@@ -766,7 +863,7 @@ trozo:  sta     n_lo
         sta     (dsta),y
         iny
         bne     @p
-        clc                             ; destino += n
+@p_fin: clc                             ; destino += n
         lda     dst
         adc     n_lo
         sta     dst
@@ -795,7 +892,18 @@ trozo:  sta     n_lo
         sta     prg_rest+2
         rts
 
-@chr:   lda     REG_DAT
+@chr:   lda     n_lo
+        and     #3
+        beq     @c4
+        tax
+@c1:    lda     REG_DAT
+        sta     PPUDATA
+        iny
+        dex
+        bne     @c1
+        tya
+        beq     @c_fin
+@c4:    lda     REG_DAT
         sta     PPUDATA
         iny
         lda     REG_DAT
@@ -807,8 +915,8 @@ trozo:  sta     n_lo
         lda     REG_DAT
         sta     PPUDATA
         iny
-        bne     @chr
-        sec
+        bne     @c4
+@c_fin: sec
         lda     chr_rest
         sbc     n_lo
         sta     chr_rest
@@ -852,7 +960,7 @@ tramo_chr:
 firma_ines: .byte "NES", $1A
 n_edfc:     .byte "EDFC       "
 n_maps:     .byte "MAPS       "
-n_maprout:  .byte "MAPROUT BIN"
+n_maprout:  .byte "FDSROUT BIN"            ; MGR NES OS: el de la release; MAPROUT.BIN es el del menu MGR (con los RBF de fábrica)
 n_rbf:      .byte "000     RBF"
 ; Chip de sonido de expansión de cada mapper y su sitio en vol_reg (principal.s): FDS, VRC6 (24 y 26), VRC7, 5B, N163, MMC5
 vol_mapper: .byte 254, 24, 26, 85, 69, 19, 5

@@ -17,11 +17,13 @@ Os arquivos abaixo vêm do [OpenFirmware N8](https://github.com/LuiskAycardi/Ope
 
 | Arquivo em `EDFC` | Origem | Código-fonte |
 |---|---|---|
-| `MAPS/100.RBF`, `101.RBF`, `102.RBF`, `105.RBF` | v1.1.1, sem mudança | [v1.1.1](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/tree/v1.1.1) |
-| `MAPS/104.RBF` | v1.2.0, sem mudança (no MGR NES OS 1.0.0 e 1.0.1: v1.1.1) | [v1.2.0](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/tree/v1.2.0) |
-| `MAPS/248.RBF` | `254.RBF` da v1.2.0, só com outro nome | [v1.2.0](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/tree/v1.2.0) |
-| `FDSOS.BIN` | OS da v1.2.0, **modificado** pela Maniaco Game Room | [codigo-fonte-fdsos](codigo-fonte-fdsos/) |
-| `MAPROUT.BIN` | as rotas que apontam para esses núcleos | [v1.1.1](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/tree/v1.1.1) e [v1.2.0](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/tree/v1.2.0) |
+| `MAPS/100.RBF` a `109.RBF`, `111` a `117`, `119`, `121`, `122` e `124.RBF` | v1.3.0-beta7, sem mudança | [v1.3.0-beta7](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/tree/v1.3.0-beta7) |
+| `MAPS/218.RBF` e `MAPS/248.RBF` | `118.RBF` e `254.RBF` da v1.3.0-beta7, só com outro nome | [v1.3.0-beta7](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/tree/v1.3.0-beta7) |
+| `FDSOS.BIN`, `FDSOSX.BIN`, `FDSLANG.BIN`, `FDSNSF.BIN` | OS da v1.3.0-beta7, **modificado** pela Maniaco Game Room | [codigo-fonte-fdsos](codigo-fonte-fdsos/) |
+| `FDSROUT.BIN` | `MAPROUT.BIN` da v1.3.0-beta7, só com outro nome | [v1.3.0-beta7](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/tree/v1.3.0-beta7) |
+| `MAPROUT.BIN` | as rotas que apontam para esses núcleos | [v1.3.0-beta7](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/tree/v1.3.0-beta7) |
+
+A tabela vale para o MGR NES OS 1.2.0. As versões 1.0.0 a 1.1.0 usam arquivos da [v1.1.1](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/tree/v1.1.1) e da [v1.2.0](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/tree/v1.2.0); a lista delas está na [licença daquela versão](https://github.com/maniaco007/MGR-NES-OS/blob/3841e00/LICENCA.md).
 
 ## English
 
@@ -38,8 +40,10 @@ The files below come from [OpenFirmware N8](https://github.com/LuiskAycardi/Open
 
 | File in `EDFC` | Origin | Source code |
 |---|---|---|
-| `MAPS/100.RBF`, `101.RBF`, `102.RBF`, `105.RBF` | v1.1.1, unchanged | [v1.1.1](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/tree/v1.1.1) |
-| `MAPS/104.RBF` | v1.2.0, unchanged (in MGR NES OS 1.0.0 and 1.0.1: v1.1.1) | [v1.2.0](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/tree/v1.2.0) |
-| `MAPS/248.RBF` | `254.RBF` from v1.2.0, only renamed | [v1.2.0](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/tree/v1.2.0) |
-| `FDSOS.BIN` | OS from v1.2.0, **modified** by Maniaco Game Room | [codigo-fonte-fdsos](codigo-fonte-fdsos/) |
-| `MAPROUT.BIN` | the routes that point to these cores | [v1.1.1](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/tree/v1.1.1) and [v1.2.0](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/tree/v1.2.0) |
+| `MAPS/100.RBF` to `109.RBF`, `111` to `117`, `119`, `121`, `122` and `124.RBF` | v1.3.0-beta7, unchanged | [v1.3.0-beta7](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/tree/v1.3.0-beta7) |
+| `MAPS/218.RBF` and `MAPS/248.RBF` | `118.RBF` and `254.RBF` from v1.3.0-beta7, only renamed | [v1.3.0-beta7](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/tree/v1.3.0-beta7) |
+| `FDSOS.BIN`, `FDSOSX.BIN`, `FDSLANG.BIN`, `FDSNSF.BIN` | OS from v1.3.0-beta7, **modified** by Maniaco Game Room | [codigo-fonte-fdsos](codigo-fonte-fdsos/) |
+| `FDSROUT.BIN` | `MAPROUT.BIN` from v1.3.0-beta7, only renamed | [v1.3.0-beta7](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/tree/v1.3.0-beta7) |
+| `MAPROUT.BIN` | the routes that point to these cores | [v1.3.0-beta7](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/tree/v1.3.0-beta7) |
+
+The table is for MGR NES OS 1.2.0. Versions 1.0.0 to 1.1.0 use files from [v1.1.1](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/tree/v1.1.1) and [v1.2.0](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion/tree/v1.2.0); their list is in the [licence of that version](https://github.com/maniaco007/MGR-NES-OS/blob/3841e00/LICENCA.md).

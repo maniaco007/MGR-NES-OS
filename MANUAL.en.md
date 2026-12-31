@@ -61,7 +61,7 @@ On an empty card, tick **Install or update the MGR NES OS system** and write: th
 3. Confirm. Anything replaced first goes to a backup on the PC (**File > Open the last backup**). After writing, the app reads everything back and checks it.
 4. Use Windows' **Safely remove** before taking the card out.
 
-Rules the app follows: a ROM already on the card is never replaced, deleted or renamed, and only changes folder when **Also organise the games already on the card** is ticked; `FAVS.DAT` and `RECENTS.DAT` are only created when missing; a game's cheat file is only replaced when you change the list in the app (what was switched on in the console stays); `MAPROUT.BIN` and the cartridge cores are only written when missing, with two exceptions that go to the backup first: a 512-byte `MAPROUT.BIN` table (the factory one or the one from versions 1.0.0 and 1.0.1) becomes the 1 KiB one, which includes NES 2.0 mappers above 255, and the `104.RBF` written by earlier versions is updated; ROMs are copied in alphabetical order; if the card changes between the plan and the write, nothing is written.
+Rules the app follows: a ROM already on the card is never replaced, deleted or renamed, and only changes folder when **Also organise the games already on the card** is ticked; `FAVS.DAT` and `RECENTS.DAT` are only created when missing; a game's cheat file is only replaced when you change the list in the app (what was switched on in the console stays); `MAPROUT.BIN` and the cartridge cores are only written when missing, with two exceptions that go to the backup first: a 512-byte `MAPROUT.BIN` table (the factory one or the one from versions 1.0.0 and 1.0.1) becomes the 1 KiB one, which includes NES 2.0 mappers above 255, and the table and the OpenFirmware N8 cores written by earlier versions of the app are updated; ROMs are copied in alphabetical order; if the card changes between the plan and the write, nothing is written.
 
 **Ready-made art library:** in **Write to the card**, the **Download art** button (or **Help > Download the ready-made art library**) downloads, only once, an 85 MB file with 5,280 pictures already converted for the 9 themes. With it, covers take seconds. A picture that is not in the library (a cover of your own, for example) is converted on the PC.
 
@@ -128,15 +128,18 @@ Lists the mappers the cartridge runs with the cores on the card (`EDFC\MAPS` and
 
 - Battery saves work as in the cartridge's factory system.
 - Save state works as in the factory system: switch it on in **Options** and use the configured keys during the game. In games whose mapper has no save state, the screen shows **No save state**.
-- **Disk System:** works as in the factory system, with no external BIOS. On some cartridges (the ones showing **CPLD 1** in System Info), an FDS game opens with a grey or scrambled screen and freezes, in the factory menu too. In that case, choose your own Disk System BIOS in **Write to the card** (an 8 KB file; it belongs to Nintendo and does not come with the program) and write: it goes to `EDFC\DISKSYS.ROM`. With it, the menu opens `.fds` files with the OpenFirmware N8 FDS core (`EDFC\FDSOS.BIN` and `EDFC\MAPS\248.RBF`, written by the program): the screen stays black for a few seconds and the game starts. When you press **RESET**, the progress is saved to the `.fds` itself and the cartridge goes back to the menu. Open the game from the list: START to repeat the last game still uses the factory core.
+- **Save state through OpenFirmware N8:** with **Save state** set to **YES**, games on mappers 5, 30, 31, 37, 45, 46, 59, 60, 108, 114, 116, 121, 132, 136 to 139, 141, 143 to 145, 147, 153, 155 to 157, 159, 165, 172, 173, 176, 177, 187, 190, 192, 194, 195, 197, 208, 210, 215, 216, 228, 229, 238, 244, 249 and 250 (Castlevania III is 5) and games above 512 KB on mappers that have save state use the OpenFirmware N8 engine, with the same keys. **UP + SELECT** opens a menu inside the game (save, load, change slot, back to the menu). The states are kept in `EDFC\STATES`. In these games **RESET** always goes back to the menu. `.fds` games also have save state when `EDFC\DISKSYS.ROM` is present.
+- **Games above 512 KB, UNIF and NSF/NSFe music:** open them from the list, with **B** and **Start game**. Large games pause for an instant to read from the card: this is normal. The progress of a UNIF game with a battery is only written on **RESET**: press it before switching off. The Manager does not copy `.unf`, `.unif`, `.nsf` and `.nsfe`: put them on the card with Windows.
+- **Older mapper 5 saves** (Just Breed, Uncharted Waters and others): in 1.2.0 these games use another core, and it was not tested whether it reads progress saved with an earlier version. Keep a copy of `EDFC\SAVE`.
+- **Disk System:** works as in the factory system, with no external BIOS. On some cartridges (the ones showing **CPLD 1** in System Info), an FDS game opens with a grey or scrambled screen and freezes, in the factory menu too. In that case, choose your own Disk System BIOS in **Write to the card** (an 8 KB file; it belongs to Nintendo and does not come with the program) and write: it goes to `EDFC\DISKSYS.ROM`. With it, the menu opens `.fds` files with the OpenFirmware N8 FDS core (`EDFC\FDSOS.BIN` and `EDFC\MAPS\248.RBF`, written by the program): the screen stays black for a few seconds and the game starts. When you press **RESET**, the progress is saved to the `.fds` itself and the cartridge goes back to the menu: always press **RESET** before switching off. The game opens the same way from the list, from **Favorites** and from **Recent**.
 
 ## 5. Going back to the original system
 
 The system lives only on the card, in the `EDFC` folder. **Do not delete the `EDFC` folder: your saves are inside it, in `EDFC\SAVE`.** To go back:
 
-1. From the copy you made in section 1, copy into the card's `EDFC` folder only the system files: `OS.BIN`, the `OVL*.BIN` and the `OVE*.BIN`, replacing the ones there.
+1. From the copy you made in section 1, copy into the card's `EDFC` folder only the system files: `OS.BIN`, `MAPROUT.BIN`, the `OVL*.BIN` and the `OVE*.BIN`, replacing the ones there.
 2. Do not copy the `EDFC\SAVE` folder over: the one in the copy is older than the saves on the card.
-3. `FDSOS.BIN`, `OVLFDS.BIN` and `MAPS\248.RBF` can stay: the original system does not use them.
+3. The `FDS*.BIN`, `OVLFDS.BIN` and the new cores in `MAPS` can stay: the original system does not use them.
 
 To undo only the last write, use the files in the app's backup (**File > Open the last backup**).
 
@@ -153,8 +156,11 @@ The covers, info cards and cheats left in `EDFC` do not get in the way of the or
 | Game gone from Favorites or Recent | it changed folder when organising: add it again |
 | `EDFC/OVL*.BIN` missing on screen | write the card with **Install or update the system** ticked |
 | FDS game with a grey or scrambled screen, frozen | put your own FDS BIOS in `EDFC\DISKSYS.ROM` (section 4) |
+| Error A5 when opening a large game, UNIF or NSF | `EDFC\FDSOS.BIN` is missing: write the card with **Install or update the system** ticked |
 | Windows warns "unknown publisher" | the `.exe` is not signed; check the release's SHA-256 |
 
 ---
+
+**Credits:** The cores for the extra mappers, games above 512 KB, UNIF, NSF/NSFe, save state on those cores and FDS on cartridges with CPLD 1 come from [OpenFirmware N8](https://github.com/LuiskAycardi/OpenFirmware-EverDrive-N8-ChinaVersion), by **Luis Carlos Aycardi Salgado** ([LuiskAycardi](https://github.com/LuiskAycardi)), GPL-3.0-or-later licence. Details in [LICENCA.md](LICENCA.md).
 
 A [Maniaco Game Room](https://www.maniacogameroom.com.br/) project.
