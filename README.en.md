@@ -81,7 +81,7 @@ Everything else is the same on both: same program, same system, same options. Wi
 
 ## Known limits
 
-- Version **1.0.3**, the fourth published one.
+- Version **1.1.0**, the fifth published one.
 - With the **ready-made art library** (**Download art** button, 85 MB, only once), the covers for the 9 themes take seconds. Only a picture that is not in the library is converted on the PC.
 - Cheats only for NES games (Game Genie, up to 15 per game in the list, 5 on at the same time).
 - The app has no theme editor yet.

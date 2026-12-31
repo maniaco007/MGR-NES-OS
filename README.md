@@ -81,7 +81,7 @@ O resto é igual nos dois: mesmo programa, mesmo sistema, mesmas opções. Com C
 
 ## Limites conhecidos
 
-- Versão **1.0.3**, a quarta publicada.
+- Versão **1.1.0**, a quinta publicada.
 - Com a **base de artes prontas** (botão **Baixar artes**, 85 MB, uma vez só), as capas dos 9 temas saem em segundos. Só a imagem que não está na base é convertida no PC.
 - Trapaças só para jogos de NES (Game Genie, até 15 por jogo na lista, 5 ligadas ao mesmo tempo).
 - O aplicativo ainda não tem editor de temas.
